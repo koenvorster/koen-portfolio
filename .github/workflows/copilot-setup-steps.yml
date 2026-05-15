@@ -1,0 +1,39 @@
+name: Copilot Setup Steps
+# Required: installs project dependencies before the Copilot Coding Agent starts.
+# This enables the agent to run lint, typecheck, build and tests autonomously.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify toolchain
+        run: |
+          echo "Node: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "TypeScript: $(npx tsc --version)"
+          echo "ESLint: $(npx eslint --version)"
+          echo "Playwright: $(npx playwright --version)"
+          echo "Next.js: $(npx next --version)"
+
+      - name: Verify scripts available
+        run: |
+          npm run lint --if-present || echo "lint: not yet configured"
+          npm run type-check --if-present || echo "type-check: not yet configured"

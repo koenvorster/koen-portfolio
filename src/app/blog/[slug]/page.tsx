@@ -1,0 +1,215 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, Calendar, Clock, Tag } from 'lucide-react';
+import { blogPosts, getBlogPost, BlogSection } from '@/content/blog';
+import { ReadingProgress } from '@/components/blog/ReadingProgress';
+import { highlightCode } from '@/lib/shiki';
+
+interface BlogPostPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateStaticParams() {
+  return blogPosts.map((post) => ({ slug: post.slug }));
+}
+
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getBlogPost(slug);
+  if (!post) return {};
+
+  return {
+    title: `${post.title} | Koen Vorsters`,
+    description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      type: 'article',
+      publishedTime: post.date,
+      tags: post.tags,
+    },
+  };
+}
+
+async function renderSection(section: BlogSection, index: number) {
+  switch (section.type) {
+    case 'heading':
+      return (
+        <h2
+          key={index}
+          className="mb-4 mt-10 text-2xl font-bold text-text-main"
+        >
+          {section.content}
+        </h2>
+      );
+
+    case 'paragraph':
+      return (
+        <p
+          key={index}
+          className="mb-6 leading-8 text-text-muted"
+        >
+          {section.content}
+        </p>
+      );
+
+    case 'code': {
+      const highlightedHtml = await highlightCode(
+        section.content,
+        section.language ?? 'text'
+      );
+      return (
+        <div key={index} className="my-6 rounded-xl overflow-hidden text-sm">
+          {section.language && (
+            <div className="px-4 py-2 bg-surface border-b border-border text-text-muted text-xs font-mono">
+              {section.language}
+            </div>
+          )}
+          <div dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
+        </div>
+      );
+    }
+
+    case 'list':
+      return (
+        <ul
+          key={index}
+          className="mb-6 space-y-2 pl-4"
+        >
+          {(section.items ?? []).map((item, i) => (
+            <li key={i} className="flex gap-2 text-text-muted">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              {item}
+            </li>
+          ))}
+        </ul>
+      );
+
+    case 'quote':
+      return (
+        <blockquote
+          key={index}
+          className="mb-6 border-l-4 border-accent pl-6 italic text-text-muted"
+        >
+          {section.content}
+        </blockquote>
+      );
+
+    default:
+      return null;
+  }
+}
+
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
+  const { slug } = await params;
+  const post = getBlogPost(slug);
+
+  if (!post) notFound();
+
+  const formattedDate = new Date(post.date).toLocaleDateString('nl-BE', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const renderedSections = await Promise.all(
+    post.sections.map((section, index) => renderSection(section, index))
+  );
+
+  return (
+    <main className="min-h-screen bg-secondary pb-24 pt-20">
+      <ReadingProgress />
+      <article className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+
+        {/* Back link */}
+        <Link
+          href="/blog"
+          className="mb-10 inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-accent transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Alle artikels
+        </Link>
+
+        {/* Header */}
+        <header className="mb-12">
+          {/* Tags */}
+          <div className="mb-4 flex flex-wrap gap-2">
+            {post.tags.map((tag) => (
+              <span
+                key={tag}
+                className="flex items-center gap-1 rounded-full bg-accent/5 border border-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent"
+              >
+                <Tag className="h-3 w-3" aria-hidden="true" />
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <h1 className="mb-6 text-3xl font-extrabold leading-tight text-text-main sm:text-4xl">
+            {post.title}
+          </h1>
+
+          <p className="mb-6 text-lg leading-relaxed text-text-muted">
+            {post.excerpt}
+          </p>
+
+          <div className="flex items-center gap-4 border-t border-text-muted/10 pt-6 text-sm text-text-muted">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              {formattedDate}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              {post.readingTime} minuten lezen
+            </span>
+          </div>
+        </header>
+
+        {/* Content */}
+        <div className="prose-lg">
+          {renderedSections}
+        </div>
+
+        {/* Footer CTA */}
+        <footer className="mt-16 rounded-2xl border border-accent/20 bg-accent/10 p-8 text-center">
+          <p className="mb-4 text-text-muted">
+            Vragen of wil je meer weten over dit onderwerp?
+          </p>
+          <Link
+            href="/#contact"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-secondary transition-colors hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Neem contact op
+          </Link>
+        </footer>
+      </article>
+
+      {/* JSON-LD BlogPosting */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: post.title,
+            description: post.excerpt,
+            datePublished: post.date,
+            keywords: post.tags.join(', '),
+            url: `https://koenvorsters.dev/blog/${post.slug}`,
+            author: {
+              '@type': 'Person',
+              name: 'Koen Vorsters',
+              url: 'https://koenvorsters.dev',
+            },
+            publisher: {
+              '@type': 'Person',
+              name: 'Koen Vorsters',
+              url: 'https://koenvorsters.dev',
+            },
+          }),
+        }}
+      />
+    </main>
+  );
+}

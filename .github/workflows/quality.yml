@@ -1,0 +1,80 @@
+name: Quality Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-size:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js app
+        run: npm run build
+
+      - name: Check bundle size
+        run: |
+          echo "Checking .next output size..."
+          TOTAL_BYTES=$(find .next/static -type f | xargs wc -c 2>/dev/null | tail -1 | awk '{print $1}')
+          THRESHOLD_BYTES=204800  # 200KB
+
+          echo "Total static assets: ${TOTAL_BYTES} bytes"
+
+          if [ "$TOTAL_BYTES" -gt "$THRESHOLD_BYTES" ]; then
+            echo "⚠️  WARNING: Bundle static assets exceed 200KB (${TOTAL_BYTES} bytes)."
+            echo "Consider code-splitting or lazy loading to reduce bundle size."
+          else
+            echo "✅ Bundle size is within the 200KB threshold."
+          fi
+
+  lighthouse-ci:
+    name: Lighthouse CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js app
+        run: npm run build
+
+      - name: Run Lighthouse CI
+        run: npx @lhci/cli@0.14.x autorun
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}

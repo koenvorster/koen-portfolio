@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* ── Light mode (default) ─────────────────────────────────── */
+:root {
+  --primary:    #000000;
+  --secondary:  #FFFFFF;
+  --accent:     #3B82F6;
+  --text-main:  #1F2937;
+  --text-muted: #9CA3AF;
+  --background: var(--secondary);
+  --foreground: var(--text-main);
+  --surface:    #F9FAFB;
+  --border:     rgba(156, 163, 175, 0.15);
+}
+
+/* ── Dark mode — class-based (next-themes sets .dark on <html>) ── */
+.dark {
+  --primary:    #FFFFFF;
+  --secondary:  #0A0A0A;
+  --accent:     #60A5FA;
+  --text-main:  #F3F4F6;
+  --text-muted: #9CA3AF;
+  --background: #0A0A0A;
+  --foreground: #F3F4F6;
+  --surface:    #111111;
+  --border:     rgba(255, 255, 255, 0.08);
+}
+
+@theme inline {
+  --color-primary:    var(--primary);
+  --color-secondary:  var(--secondary);
+  --color-accent:     var(--accent);
+  --color-text-main:  var(--text-main);
+  --color-text-muted: var(--text-muted);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface:    var(--surface);
+  --color-border:     var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Smooth theme transitions — exclude transform/opacity (Framer Motion conflict) */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
