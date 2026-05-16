@@ -25,6 +25,10 @@ For live status, use `AI-EXECUTION-BOARD.md`.
 - Design Agent (`.github/agents/design_ux_specialist.agent.md`): tokens, visual rules, interaction quality
 - QA Agent (`.github/agents/qa_performance.agent.md`): Gate A/B/C validation and defect severity
 - Backend Agent (`.github/agents/backend_api.agent.md`): contact flow, NextAuth, validation, anti-abuse, failure behavior
+- Test Engineer (`.github/agents/test_engineer.agent.md`): TDD-gedreven unit, integration en E2E tests, coverage bewaking
+- Content Editor (`.github/agents/content_editor.agent.md`): typed content updates (projects, skills, experience, blog, site copy)
+- DevOps & Release Engineer (`.github/agents/devops_release.agent.md`): CI/CD pipelines, Vercel deployment, env vars, release gates
+- Security Reviewer (`.github/agents/security_reviewer.agent.md`): auth audits, input validatie, rate limiting, secrets scanning
 
 Every task must have one clear primary owner.
 
@@ -37,6 +41,7 @@ Every task must have one clear primary owner.
 - `AGENT-OUTPUT-CONTRACT.md`: mandatory response shape
 - `REPO-CONVENTIONS.md`: implementation rules
 - `DECISIONS.md`: architecture and workflow decisions
+- `FEATURE-WORKFLOW.md`: end-to-end feature pipeline (9 stappen, welke agent per stap)
 
 ---
 
@@ -49,6 +54,8 @@ Every task must have one clear primary owner.
 5. Primary agent fixes issues.
 6. QA rechecks.
 7. Manager accepts or rejects.
+
+For full features: follow the 9-step pipeline in `FEATURE-WORKFLOW.md`.
 
 Update either `AI-EXECUTION-BOARD.md` or the output handoff after each meaningful step.
 
@@ -79,11 +86,10 @@ Record important decisions in `DECISIONS.md`.
 
 ## Immediate Focus
 
-The project is still before implementation.
-Current priority is Sprint 0:
-- initialize the app
-- freeze conventions
-- freeze tokens
-- freeze QA gate checklist
+The project is already in implementation.
+Current priority is to stabilize the current baseline:
+- run the first real QA baseline on implemented scope
+- keep the execution board aligned with the actual repo state
+- choose the next focused slice instead of opening broad parallel work
 
-Do not scale feature work before Sprint 0 is complete.
+Do not expand scope further until validation and prioritization are aligned.

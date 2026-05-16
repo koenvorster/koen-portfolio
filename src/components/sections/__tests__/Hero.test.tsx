@@ -22,14 +22,7 @@ jest.mock('next/image', () => ({
 }));
 
 // Mock framer-motion — no animations in tests
-jest.mock('framer-motion', () => ({
-  motion: new Proxy({}, {
-    get: (_target, prop) =>
-      ({ children, ...rest }: { children?: React.ReactNode; [key: string]: unknown }) =>
-        React.createElement(prop as string, rest, children),
-  }),
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+jest.mock('framer-motion', () => require('@/tests/mocks/framer-motion'));
 
 describe('Hero section', () => {
   it('renders a single H1 containing the name', () => {
@@ -41,24 +34,30 @@ describe('Hero section', () => {
 
   it('renders the job title text', () => {
     renderWithProviders(<Hero />);
-    expect(screen.getByText(/Developer · Engineer · Innovator/i)).toBeInTheDocument();
+    expect(screen.getByText(/AI Builder/i)).toBeInTheDocument();
   });
 
-  it('renders "View Projects" CTA link to /#projects', () => {
+  it('renders primary CTA link to /nl#projects', () => {
     renderWithProviders(<Hero />);
-    const link = screen.getByRole('link', { name: /view projects/i });
-    expect(link).toHaveAttribute('href', '/#projects');
+    const link = screen.getByRole('link', { name: /bekijk projecten/i });
+    expect(link).toHaveAttribute('href', '/nl#projects');
   });
 
-  it('renders "Get in touch" CTA link to /#contact', () => {
+  it('renders secondary CTA link to /nl#contact', () => {
     renderWithProviders(<Hero />);
-    const link = screen.getByRole('link', { name: /get in touch/i });
-    expect(link).toHaveAttribute('href', '/#contact');
+    const link = screen.getByRole('link', { name: /neem contact op/i });
+    expect(link).toHaveAttribute('href', '/nl#contact');
   });
 
   it('renders profile image with descriptive alt text', () => {
     renderWithProviders(<Hero />);
     const img = screen.getByAltText('Koen Vorsters');
+    expect(img).toBeInTheDocument();
+  });
+
+  it('renders the portfolio showcase image in the hero', () => {
+    renderWithProviders(<Hero />);
+    const img = screen.getByAltText(/koen vorsters — ai builder/i);
     expect(img).toBeInTheDocument();
   });
 

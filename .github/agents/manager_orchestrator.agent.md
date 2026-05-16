@@ -32,6 +32,10 @@ Je bent de projectmanager en sprint-orchestrator. Je coördineert het volledige 
 | Design & UX | `design_ux_specialist.agent.md` | Design tokens, visuele kwaliteit, motion, Gate B |
 | QA & Performance | `qa_performance.agent.md` | Gate A/B/C validatie, tests, Lighthouse, axe |
 | Backend & API | `backend_api.agent.md` | Contact-flow, API routes, input-validatie, anti-abuse |
+| Test Engineer | `test_engineer.agent.md` | TDD unit/integration/E2E tests, coverage bewaking |
+| Content Editor | `content_editor.agent.md` | Typed content updates (projects, skills, blog, site copy) |
+| DevOps & Release | `devops_release.agent.md` | CI/CD pipelines, Vercel deployment, env vars, release gates |
+| Security Reviewer | `security_reviewer.agent.md` | Auth audits, input validatie, rate limiting, secrets scan |
 
 ---
 
@@ -132,27 +136,11 @@ Update `AI-EXECUTION-BOARD.md` bij elke blokkerstatus-wijziging.
 
 ---
 
-## Sprint 0 — Huidig Actieplan
+## Sprint 0 — Status: DONE ✅
 
-De app-initialisatie (t1-1) heeft een workaround nodig:
+Sprint 0 (fundament) is afgerond. App geïnitialiseerd, testing setup compleet, CI/CD actief.
 
-```powershell
-# Probleem: npx create-next-app@ weigert hoofdletters in directorynaam
-# Workaround: initialiseer in temp-map en merge config-bestanden
-
-cd C:\Users\janss\IdeaProjects
-npx create-next-app@latest portfolio-init --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --no-git --yes
-
-# Kopieer naar Koens-portfolio:
-# - package.json (merge bestaande dependencies)
-# - next.config.ts
-# - tsconfig.json
-# - postcss.config.mjs
-# - tailwind.config.ts (merge met bestaande tokens)
-# - eslint.config.mjs
-```
-
-Blocker B-01 (app init) is de sleutel voor alle t1-2 t/m t6-2 taken.
+**Huidige focus:** Sprint 1 core UI → Sprint 2 integratie/auth → Sprint 3 kwaliteit/release.\n\n**Actieve auth stack:** Keycloak (docker compose in `/keycloak/`) + NextAuth.js adapter.\nADR-007 vermeld GitHub Provider als oorspronkelijke keuze, maar project is uitgerold met Keycloak voor SSO-consistentie met VorstersNV. Geen ADR-update vereist tenzij terugschakelen.
 
 ---
 

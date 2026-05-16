@@ -1,0 +1,130 @@
+---
+title: "Aan de slag met Langflow"
+titleEn: "Getting Started with Langflow"
+slug: "langflow"
+excerpt: "Bouw visuele AI-pipelines zonder code. Langflow maakt complexe LLM-workflows toegankelijk via drag-and-drop."
+excerptEn: "Build visual AI pipelines without code. Langflow makes complex LLM workflows accessible via drag-and-drop."
+category: "workflow"
+difficulty: "beginner"
+readingTime: 8
+tags: ["Langflow", "LLM", "No-code", "Pipeline"]
+icon: "workflow"
+color: "#7C3AED"
+date: "2024-11-01"
+---
+
+# Aan de slag met Langflow
+
+Langflow is een open-source visuele tool waarmee je krachtige AI-pipelines kunt bouwen zonder een enkele regel code te schrijven. Het platform is gebouwd op LangChain en maakt het mogelijk om complexe LLM-workflows te ontwerpen via een intuïtieve drag-and-drop interface. Of je nu een chatbot wilt bouwen, een RAG-pipeline wilt opzetten, of geautomatiseerde data-verwerking wilt implementeren — Langflow maakt het toegankelijk.
+
+## Wat is Langflow?
+
+Langflow visualiseert de abstracties van LangChain als een interactief stroomdiagram. Elk component — een taalmodel, een prompt template, een vector store, of een outputparser — is een blok dat je kunt slepen en verbinden. De tool is perfect voor zowel beginners die AI willen verkennen als voor ontwikkelaars die snel willen prototypen.
+
+Kernfuncties:
+- **Visuele pipeline builder**: drag-and-drop interface zonder codeerkennis
+- **Uitgebreide componentenbibliotheek**: tientallen kant-en-klare blokken
+- **Multi-model support**: OpenAI, Anthropic, Ollama, HuggingFace en meer
+- **API-export**: elke flow wordt automatisch een REST API
+- **Community flows**: delen en importeren van workflows
+
+## Installatie
+
+De eenvoudigste manier om Langflow te installeren is via pip:
+
+```bash
+pip install langflow
+langflow run
+```
+
+Na de installatie open je de browser op `http://localhost:7860`. De eerste keer duurt het even om alle afhankelijkheden te laden.
+
+Wil je een stabielere omgeving of gebruik je Langflow voor productie? Dan is Docker de betere keuze:
+
+```bash
+docker run -p 7860:7860 \
+  -e LANGFLOW_AUTO_LOGIN=true \
+  langflowai/langflow:latest
+```
+
+Voor een persistente installatie met volume:
+
+```bash
+docker run -p 7860:7860 \
+  -v langflow-data:/app/langflow \
+  langflowai/langflow:latest
+```
+
+> **Tip:** Gebruik een virtuele Python-omgeving om conflicten met andere packages te vermijden: `python -m venv venv && source venv/bin/activate` (Mac/Linux) of `venv\Scripts\activate` (Windows).
+
+## Jouw eerste flow bouwen
+
+Start met een simpele flow: een gebruikersinput gaat naar een prompt template, dan naar een LLM, en de output verschijnt in een chat-interface.
+
+1. **Open de Flow Builder** via het Flows-menu en klik op "New Flow"
+2. **Voeg een Chat Input toe**: sleep het `Chat Input`-component naar het canvas
+3. **Voeg een Prompt Template toe**: sleep `Prompt Template` erbij en schrijf je systeem-prompt
+4. **Voeg een LLM toe**: kies `OpenAI` of `Ollama` uit de componentenbibliotheek
+5. **Voeg een Chat Output toe**: verbind de output van het LLM met `Chat Output`
+6. **Verbind de componenten**: teken lijnen van output naar input
+7. **Klik op Play**: test je flow direct in de interface
+
+Een voorbeeld prompt template voor een code-assistent:
+
+```
+Je bent een ervaren softwareontwikkelaar. 
+Beantwoord de volgende vraag duidelijk en beknopt:
+
+{user_input}
+
+Geef altijd concrete codevoorbeelden als dat relevant is.
+```
+
+## Verbinden met Ollama
+
+Voor lokale AI zonder API-kosten is Ollama een uitstekende keuze. Zorg dat Ollama draait op je machine (zie de Ollama how-to guide), en configureer het als volgt in Langflow:
+
+1. Sleep het `Ollama`-component naar je canvas
+2. Stel `Base URL` in op `http://localhost:11434`
+3. Kies je model, bijvoorbeeld `llama3` of `mistral`
+4. Verbind met je prompt template en test de flow
+
+```yaml
+# Ollama component configuratie
+base_url: http://localhost:11434
+model: llama3
+temperature: 0.7
+stream: true
+```
+
+> **Tip:** Als Langflow in Docker draait en Ollama op je host, gebruik dan `http://host.docker.internal:11434` als base URL.
+
+## Tips & Tricks
+
+**Bewaar templates**: Sla werkende flows op als template voor hergebruik. Klik op de flow-naam en kies "Save as Template".
+
+**Gebruik variabelen**: Voeg globale variabelen toe via Settings > Global Variables voor API-keys en andere configuraties die je in meerdere flows gebruikt.
+
+**Monitor tokens**: Het `Token Counter`-component helpt je om het tokenverbruik bij te houden, wat handig is voor kostenbeheer.
+
+**Debug met de console**: De built-in console toont de volledige data-flow door je pipeline, inclusief tussenliggende waarden.
+
+**Export als API**: Elke Langflow-flow is automatisch beschikbaar als REST API. Gebruik dit om je flows te integreren in andere applicaties:
+
+```bash
+curl -X POST "http://localhost:7860/api/v1/run/{flow_id}" \
+  -H "Content-Type: application/json" \
+  -d '{"input_value": "Wat is machine learning?", "output_type": "chat"}'
+```
+
+## Praktische Use Cases
+
+**Klantenservice chatbot**: Verbind een FAQ-document met een vector store, voeg een retrieval component toe, en laat een LLM de vragen beantwoorden op basis van jouw kennisbank.
+
+**RAG-pipeline**: Laad documenten met de `Document Loader`, split ze met `Text Splitter`, sla ze op in `ChromaDB` of `Pinecone`, en bouw een semantic search-interface.
+
+**Data-verwerking**: Gebruik Langflow om ongestructureerde tekst te analyseren — sentiment-analyse, samenvatten, of data-extractie — en exporteer de resultaten via de API naar je database.
+
+**Code review assistent**: Verbind een Git-webhook met Langflow, laat de code analyseren door een LLM met een gespecialiseerde prompt, en stuur het rapport terug via e-mail of Slack.
+
+Langflow is een krachtig hulpmiddel dat de drempel voor AI-ontwikkeling aanzienlijk verlaagt. Begin klein met een simpele chat-flow en breid geleidelijk uit naarmate je vertrouwen groeit met de tool.

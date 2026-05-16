@@ -1,26 +1,30 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { GithubIcon, LinkedinIcon, TwitterIcon } from '@/components/icons/BrandIcons';
 import { Mail } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { getLocalizedPath } from '@/lib/locale-routing';
 
 const socialLinks = [
   { href: 'https://github.com/koenvorsters', icon: GithubIcon, label: 'GitHub' },
-  { href: 'https://linkedin.com', icon: LinkedinIcon, label: 'LinkedIn' },
-  { href: 'https://twitter.com', icon: TwitterIcon, label: 'Twitter' },
-  { href: 'mailto:koen@example.com', icon: Mail, label: 'Email' },
-];
-
-const footerLinks = [
-  { href: '/', label: 'Home' },
-  { href: '#about', label: 'About' },
-  { href: '#projects', label: 'Projects' },
-  { href: '/contact', label: 'Contact' },
+  { href: 'https://linkedin.com/in/koenvorsters', icon: LinkedinIcon, label: 'LinkedIn' },
+  { href: 'https://x.com/koenvorsters', icon: TwitterIcon, label: 'Twitter' },
+  { href: 'mailto:koen@vorsters.dev', icon: Mail, label: 'Email' },
 ];
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const { copy, locale } = useLocale();
+
+  const footerLinks = [
+    { href: getLocalizedPath('/', locale), label: copy.nav.home },
+    { href: `${getLocalizedPath('/', locale)}#about`, label: copy.nav.about },
+    { href: getLocalizedPath('/blog', locale), label: copy.nav.blog },
+    { href: getLocalizedPath('/cv', locale), label: copy.nav.cv },
+    { href: `${getLocalizedPath('/', locale)}#projects`, label: copy.nav.projects },
+    { href: `${getLocalizedPath('/', locale)}#contact`, label: copy.nav.contact },
+  ];
 
   return (
     <footer className="bg-secondary border-t border-text-muted/10 py-12 px-4 sm:px-6 lg:px-8">
@@ -28,12 +32,11 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center">
           {/* Logo & Info */}
           <div className="text-center md:text-left">
-            <Link href="/" className="text-xl font-bold tracking-tight text-text-main">
+            <Link href={getLocalizedPath('/', locale)} className="text-xl font-bold tracking-tight text-text-main">
               Koen<span className="text-accent"> Vorsters</span>
             </Link>
             <p className="mt-4 text-sm text-text-muted max-w-xs mx-auto md:mx-0">
-              Product Engineer specializing in AI, IoT, and full-stack development. 
-              Building the future of digital solutions.
+              {copy.footer.summary}
             </p>
           </div>
 
@@ -69,11 +72,15 @@ export const Footer = () => {
 
         <div className="mt-12 pt-8 border-t border-text-muted/5 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-text-muted">
-            © {currentYear} Koen Vorsters. All rights reserved.
+            © {currentYear} Koen Vorsters. {copy.footer.rights}
           </p>
-          <div className="flex space-x-6 text-xs text-text-muted">
-            <Link href="/privacy" className="hover:text-text-main">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-text-main">Terms of Service</Link>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="text-xs text-text-muted hover:text-accent transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="text-xs text-text-muted hover:text-accent transition-colors">
+              Terms of Service
+            </Link>
           </div>
         </div>
       </div>

@@ -23,6 +23,7 @@ npm run e2e
 # Gate C
 npm run e2e -- --grep "@a11y"
 npm run lighthouse
+npm run perf:k6
 ```
 
 ---
@@ -139,6 +140,14 @@ projects: [
 | CLS | < 0.1 | `.lighthouserc.json` |
 | TBT | < 200ms | `.lighthouserc.json` |
 | JS Bundle (gzip) | < 200KB | `@next/bundle-analyzer` |
+| Route smoke load stability | Geen fouten bij lichte load | `k6 run perf/k6/*.js` |
+
+### K6 Performance Smoke
+
+| Script | Scope | Gate | Doel |
+|--------|-------|------|------|
+| `perf/k6/homepage.js` | Homepage | C | lichte gelijktijdige request load |
+| `perf/k6/contact-api.js` | Contact API | C | request stabiliteit en response tijd |
 
 ---
 

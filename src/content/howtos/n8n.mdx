@@ -1,0 +1,158 @@
+---
+title: "Automatisering met n8n"
+titleEn: "Automation with n8n"
+slug: "n8n"
+excerpt: "n8n verbindt honderden apps en AI-modellen in één visuele workflow. Zelf-hosting geeft je volledige controle."
+excerptEn: "n8n connects hundreds of apps and AI models in one visual workflow. Self-hosting gives you full control."
+category: "automation"
+difficulty: "beginner"
+readingTime: 10
+tags: ["n8n", "Automation", "Webhook", "Self-hosted"]
+icon: "zap"
+color: "#EA4B26"
+date: "2024-11-15"
+---
+
+# Automatisering met n8n
+
+n8n (spreek uit als "n-eight-n") is een krachtige open-source automatiseringstool die honderden apps en services met elkaar verbindt. In tegenstelling tot Zapier of Make kun je n8n volledig zelf hosten, waardoor je complete controle hebt over je data en workflows. De integratie met AI-modellen maakt n8n tot een ideale tool voor intelligente automatisering.
+
+## Waarom n8n?
+
+n8n onderscheidt zich op meerdere vlakken van andere automatiseringsplatformen:
+
+- **Zelf-hosting**: Draai n8n op je eigen server voor volledige dataprivacy
+- **Open-source**: De code is volledig transparant en aanpasbaar
+- **400+ integraties**: Van CRM-systemen tot databases en AI-modellen
+- **Code nodes**: Schrijf JavaScript of Python voor aangepaste logica
+- **AI-native**: Ingebouwde nodes voor OpenAI, Claude, en Ollama
+
+## Zelf-hosting met Docker
+
+De snelste manier om n8n te starten is via Docker:
+
+```bash
+docker run -it --rm \
+  --name n8n \
+  -p 5678:5678 \
+  -v ~/.n8n:/home/node/.n8n \
+  docker.n8n.io/n8nio/n8n
+```
+
+Open je browser op `http://localhost:5678` en maak een admin-account aan. Voor een productie-setup met automatisch herstarten:
+
+```bash
+docker run -d \
+  --name n8n \
+  --restart unless-stopped \
+  -p 5678:5678 \
+  -v ~/.n8n:/home/node/.n8n \
+  -e N8N_BASIC_AUTH_ACTIVE=true \
+  -e N8N_BASIC_AUTH_USER=admin \
+  -e N8N_BASIC_AUTH_PASSWORD=jouwwachtwoord \
+  docker.n8n.io/n8nio/n8n
+```
+
+> **Tip:** Gebruik een `.env` bestand voor je configuratie en laad het met `--env-file .env`. Bewaar nooit wachtwoorden direct in commando's of scripts.
+
+Met Docker Compose voor meer controle:
+
+```yaml
+version: "3"
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD}
+      - WEBHOOK_URL=https://jouw-domein.nl/
+    volumes:
+      - ~/.n8n:/home/node/.n8n
+```
+
+## Je eerste workflow: HTTP trigger → OpenAI → Slack
+
+Laten we een praktische workflow bouwen die binnenkomende webhook-berichten verwerkt met AI en doorstuurt naar Slack.
+
+**Stap 1: HTTP Trigger node**
+- Voeg een `Webhook` node toe als trigger
+- Stel de HTTP-methode in op `POST`
+- Kopieer de gegenereerde webhook URL
+
+**Stap 2: OpenAI node**
+- Voeg een `OpenAI` node toe
+- Verbind je API-key in de credentials
+- Kies `Chat` als resource en `gpt-4o-mini` als model
+- Stel de prompt in: `Vat het volgende samen in maximaal 3 zinnen: {{ $json.message }}`
+
+**Stap 3: Slack node**
+- Voeg een `Slack` node toe
+- Autoriseer via OAuth in de credentials
+- Kies je kanaal en stuur de samenvatting: `{{ $json.choices[0].message.content }}`
+
+Test de workflow door een POST-request te sturen:
+
+```bash
+curl -X POST "http://localhost:5678/webhook/jouw-webhook-id" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Onze Q3-omzet is met 23% gestegen dankzij nieuwe enterprise-klanten."}'
+```
+
+## OpenAI en Claude Nodes configureren
+
+**OpenAI configuratie:**
+1. Ga naar Settings > Credentials > New Credential
+2. Kies "OpenAI" en voeg je API-key in
+3. In de OpenAI node: selecteer je credential, kies model en resource
+
+**Claude (Anthropic) configuratie:**
+1. Voeg een nieuwe credential toe van het type "Anthropic"
+2. Voeg je Anthropic API-key in
+3. Gebruik de `HTTP Request` node als er geen native Anthropic node beschikbaar is:
+
+```json
+{
+  "url": "https://api.anthropic.com/v1/messages",
+  "method": "POST",
+  "headers": {
+    "x-api-key": "={{ $credentials.anthropicApiKey }}",
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "claude-3-5-sonnet-20241022",
+    "max_tokens": 1024,
+    "messages": [{"role": "user", "content": "={{ $json.input }}"}]
+  }
+}
+```
+
+## Praktisch voorbeeld: Contactformulier → AI-samenvatting → E-mail
+
+Dit is een realistisch scenario voor een portfolio of bedrijfswebsite:
+
+1. **Webhook trigger**: Ontvang formulier-inzending met naam, e-mail en bericht
+2. **IF node**: Controleer of het bericht langer is dan 100 tekens
+3. **OpenAI node**: Genereer een beknopte samenvatting van het bericht
+4. **Set node**: Combineer de originele data met de samenvatting
+5. **Gmail/SMTP node**: Stuur een e-mail met de samenvatting en link naar het originele bericht
+
+Het samenvatten met AI bespaart tijd bij het doorlopen van je inbox en helpt bij het prioriteren van reacties.
+
+## Tips voor betere workflows
+
+**Error handling**: Voeg een `Error Trigger` workflow toe die je notificeert als iets misgaat. Verbind het met een notificatiekanaal.
+
+**Split in batches**: Bij grote datasets gebruik je de `Split In Batches` node om rate limits te vermijden.
+
+**Wacht op goedkeuring**: De `Wait` node in combinatie met een webhook maakt menselijke goedkeuringsstappen mogelijk in geautomatiseerde workflows.
+
+**Versioning**: n8n slaat workflow-versies op. Gebruik dit om terug te kunnen naar een werkende versie na een mislukte aanpassing.
+
+**Expressions**: n8n gebruikt een krachtige expressietaal. Gebruik `{{ $json.veldnaam }}`, `{{ $now }}`, en `{{ $workflow.id }}` voor dynamische waarden.
+
+n8n is een investering die zichzelf terugverdient. Eenmaal opgezet, automatiseer je taken die anders uren per week kosten in slechts enkele minuten workflow-bouwtijd.

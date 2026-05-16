@@ -1,0 +1,190 @@
+---
+title: "Model Context Protocol (MCP)"
+titleEn: "Model Context Protocol (MCP)"
+slug: "mcp"
+excerpt: "MCP is het open protocol dat AI-modellen verbindt met externe tools en data. De basis voor moderne AI-agents."
+excerptEn: "MCP is the open protocol connecting AI models with external tools and data. The foundation for modern AI agents."
+category: "protocol"
+difficulty: "advanced"
+readingTime: 12
+tags: ["MCP", "Protocol", "Agent", "Tools"]
+icon: "network"
+color: "#16A34A"
+date: "2025-01-01"
+---
+
+# Model Context Protocol (MCP)
+
+Het Model Context Protocol (MCP) is een open standaard ontwikkeld door Anthropic die definieert hoe AI-modellen kunnen communiceren met externe tools, data-bronnen, en systemen. MCP is de ruggengraat van moderne AI-agents: het geeft modellen als Claude en Copilot de mogelijkheid om bestanden te lezen, code uit te voeren, databases te bevragen, en APIs aan te roepen — allemaal op een gestandaardiseerde, veilige manier.
+
+## Server/Client Architectuur
+
+MCP werkt met een duidelijke scheiding tussen clients en servers:
+
+- **MCP Client**: Het AI-model of de host-applicatie (Claude Desktop, Copilot, VS Code)
+- **MCP Server**: Een service die tools en resources beschikbaar stelt
+- **Transport**: Communicatie via stdio (lokaal) of HTTP/SSE (remote)
+
+```
+┌─────────────────┐        ┌──────────────────┐
+│   Claude/Copilot │ ←────→ │   MCP Server     │
+│   (MCP Client)  │  MCP   │  (jouw tools)    │
+└─────────────────┘        └──────────────────┘
+                                    │
+                          ┌─────────┴────────┐
+                          │  Filesystem /    │
+                          │  Database /      │
+                          │  External API    │
+                          └──────────────────┘
+```
+
+## Beschikbare MCP Servers
+
+De MCP-community groeit snel. Essentiële servers om te kennen:
+
+- **@modelcontextprotocol/server-filesystem**: Lees en schrijf bestanden
+- **@modelcontextprotocol/server-github**: GitHub repos, issues, PRs
+- **@modelcontextprotocol/server-postgres**: Bevraag PostgreSQL databases
+- **@modelcontextprotocol/server-brave-search**: Web zoeken via Brave API
+- **puppeteer**: Browser-automatisering en web scraping
+
+## Een Custom MCP Server Bouwen in TypeScript
+
+Laten we een eenvoudige MCP server bouwen die een database kan bevragen:
+
+```bash
+npm init -y
+npm install @modelcontextprotocol/sdk zod
+npm install -D typescript @types/node ts-node
+```
+
+```typescript
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+
+const server = new Server(
+  { name: 'my-database-server', version: '1.0.0' },
+  { capabilities: { tools: {} } }
+);
+
+// Definieer beschikbare tools
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  tools: [
+    {
+      name: 'query_database',
+      description: 'Voer een SELECT-query uit op de database',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            description: 'De SQL SELECT-query om uit te voeren',
+          },
+        },
+        required: ['query'],
+      },
+    },
+  ],
+}));
+
+// Verwerk tool-aanroepen
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  if (request.params.name === 'query_database') {
+    const { query } = request.params.arguments as { query: string };
+    
+    // Voeg hier je database-logica in
+    // const result = await db.query(query);
+    
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Query uitgevoerd: ${query}\nResultaat: [database resultaten hier]`,
+        },
+      ],
+    };
+  }
+  
+  throw new Error(`Onbekende tool: ${request.params.name}`);
+});
+
+// Start de server
+const transport = new StdioServerTransport();
+await server.connect(transport);
+```
+
+## Integratie met Claude Desktop
+
+Configureer je MCP server in het Claude Desktop configuratiebestand:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/pad/naar/jouw/bestanden"
+      ]
+    },
+    "my-database": {
+      "command": "node",
+      "args": ["/pad/naar/jouw/mcp-server/dist/index.js"],
+      "env": {
+        "DATABASE_URL": "postgresql://user:pass@localhost/mydb"
+      }
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "jouw-github-token"
+      }
+    }
+  }
+}
+```
+
+Het configuratiebestand bevindt zich op:
+- **Mac**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+## Integratie met GitHub Copilot
+
+Copilot ondersteunt MCP via het `.vscode/mcp.json` configuratiebestand in je project:
+
+```json
+{
+  "servers": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "${workspaceFolder}"]
+    },
+    "my-api": {
+      "type": "http",
+      "url": "http://localhost:3001/mcp"
+    }
+  }
+}
+```
+
+> **Tip:** Start met de officiële Anthropic MCP servers voor de meeste use cases. Bouw alleen een custom server als je een specifieke integratie nodig hebt die nog niet bestaat.
+
+## Praktische Use Cases
+
+**Codebase-analyse**: Combineer de filesystem server met Claude om je hele codebase te analyseren op architectuurproblemen, duplice code, of veiligheidsrisico's.
+
+**Database-insights**: Verbind een PostgreSQL MCP server met je AI-model om natuurlijke taal om te zetten in database-queries en rapporten te genereren.
+
+**GitHub-automatisering**: Gebruik de GitHub MCP server om issues automatisch te labelen, PR-beschrijvingen te genereren op basis van de diff, of release notes samen te stellen.
+
+**Bestandsbeheer**: Laat Claude je projectstructuur reorganiseren, documentatie bijwerken, of consistente naamgevingsconventies toepassen door de filesystem MCP server.
+
+MCP is de standaard die AI-modellen transformeert van geïsoleerde chat-interfaces naar geïntegreerde onderdelen van je ontwikkelwerkstroom. Naarmate meer tools MCP ondersteunen, wordt de waarde exponentieel groter.

@@ -1,36 +1,37 @@
-import { projects, Project } from '@/content/projects';
-import { ProjectCard } from '@/components/ui/ProjectCard';
+import { getLocalizedProjects, Project } from '@/content/projects';
 import { ProjectsClient } from '@/components/sections/ProjectsClient';
 import { getPinnedRepos, GitHubRepo } from '@/lib/github';
+import { getServerLocale } from '@/lib/locale';
+import { getSiteCopy } from '@/content/siteCopy';
 
 export const Projects = async () => {
+  const locale = await getServerLocale();
+  const projects = getLocalizedProjects(locale);
   const featuredProjects = projects.filter((p: Project) => p.featured);
-  const liveRepos = await getPinnedRepos();
+  
+  const allTags = Array.from(
+    new Set(featuredProjects.flatMap((p) => p.tags))
+  ).sort();
 
+  const liveRepos = await getPinnedRepos();
   const repoMap = new Map<string, GitHubRepo>(
     liveRepos.map((r) => [r.name.toLowerCase(), r])
   );
 
-  return (
-    <section id="projects" className="py-24 px-4 sm:px-6 lg:px-8 bg-secondary/50">
-      <div className="max-w-7xl mx-auto">
-        <ProjectsClient />
+  const projectsWithStars = featuredProjects.map(project => ({
+    ...project,
+    stars: project.githubRepo ? repoMap.get(project.githubRepo.toLowerCase())?.stargazers_count : undefined
+  }));
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featuredProjects.map((project: Project, index: number) => {
-            const liveRepo = project.githubRepo
-              ? repoMap.get(project.githubRepo.toLowerCase())
-              : undefined;
-            return (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                index={index}
-                stars={liveRepo?.stargazers_count}
-              />
-            );
-          })}
-        </div>
+  return (
+    <section id="projects" aria-label="Featured projects and portfolio work" className="py-3xl px-sm sm:px-md lg:px-lg bg-bg-tertiary-light dark:bg-bg-tertiary-dark">
+      <div className="max-w-6xl mx-auto">
+        <ProjectsClient 
+          title={getSiteCopy(locale).projects.title}
+          description={getSiteCopy(locale).projects.description}
+          allProjects={projectsWithStars}
+          allTags={allTags}
+        />
       </div>
     </section>
   );

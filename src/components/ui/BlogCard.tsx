@@ -3,15 +3,18 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, ArrowRight } from 'lucide-react';
-import { BlogPost } from '@/content/blog';
+import { MdxPost } from '@/content/blog';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { getLocalizedPath } from '@/lib/locale-routing';
 
 interface BlogCardProps {
-  post: BlogPost;
+  post: MdxPost;
   index?: number;
 }
 
 export default function BlogCard({ post, index = 0 }: BlogCardProps) {
-  const formattedDate = new Date(post.date).toLocaleDateString('nl-BE', {
+  const { locale, copy } = useLocale();
+  const formattedDate = new Date(post.date).toLocaleDateString(locale === 'nl' ? 'nl-BE' : 'en-GB', {
     year: 'numeric', month: 'long', day: 'numeric',
   });
 
@@ -38,7 +41,7 @@ export default function BlogCard({ post, index = 0 }: BlogCardProps) {
 
         {/* Title */}
         <h2 className="mb-3 text-xl font-bold text-text-main group-hover:text-accent transition-colors leading-snug">
-          <Link href={`/blog/${post.slug}`} className="focus-visible:outline-none">
+          <Link href={getLocalizedPath(`/blog/${post.slug}`, locale)} className="focus-visible:outline-none">
             {post.title}
             <span className="absolute inset-0" aria-hidden="true" />
           </Link>
@@ -58,11 +61,11 @@ export default function BlogCard({ post, index = 0 }: BlogCardProps) {
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              {post.readingTime} min
+              {post.readingTime} {copy.blog.minutesRead}
             </span>
           </div>
           <span className="flex items-center gap-1 font-medium text-accent">
-            Lees meer
+            {copy.blog.readMore}
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </span>
         </div>

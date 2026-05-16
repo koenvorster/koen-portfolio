@@ -1,29 +1,21 @@
-# ⭐ Portfolio Skills - Frontend Specialist
+# Frontend Skills — Koen Vorsters Portfolio
 
-**Agent Role**: Frontend component development, React patterns, Tailwind CSS, performance optimization
+**Stack**: Next.js 16.2.6 (Turbopack) · TypeScript strict · Tailwind CSS · Framer Motion · App Router
 
 ---
 
-## 🎯 Core Competencies
+## Core Component Patterns
 
-### Frontend Components
-**Pattern**: Building reusable, accessible React components
+### Correct Component Anatomie
 
-**Key Skills**:
-- Functional component architecture
-- React hooks (useState, useEffect, useContext, custom hooks)
-- Props validation & TypeScript interfaces
-- Component composition & DRY principles
-- Conditional rendering patterns
-- List rendering optimization
-
-**Common Components**:
 ```typescript
-// Button component (reusable, typed, accessible)
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+// ✅ Correct: plain function, typed props, server component default
+interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  children: React.ReactNode;
+  onClick?: () => void;
 }
 
 export function Button({
@@ -31,122 +23,248 @@ export function Button({
   size = 'md',
   isLoading = false,
   children,
-  ...props
+  onClick,
 }: ButtonProps) {
-  const baseStyles = 'font-semibold rounded transition-colors';
+  const base = 'inline-flex items-center justify-center rounded-lg font-semibold transition-colors';
   const variants = {
-    primary: 'bg-blue-600 text-white hover:bg-blue-700',
-    secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300',
-    ghost: 'text-gray-700 hover:bg-gray-100',
+    primary:   'bg-accent-light dark:bg-accent-dark text-white hover:opacity-90',
+    secondary: 'bg-bg-tertiary-light dark:bg-bg-tertiary-dark text-text-primary-light dark:text-text-primary-dark',
+    ghost:     'text-text-secondary-light dark:text-text-secondary-dark hover:bg-bg-secondary-light dark:hover:bg-bg-secondary-dark',
   };
-  
+  const sizes = {
+    sm: 'px-sm py-xs text-body-sm',
+    md: 'px-md py-sm text-body',
+    lg: 'px-lg py-md text-body-lg',
+  };
+
   return (
     <button
-      className={`${baseStyles} ${variants[variant]}`}
+      className={`${base} ${variants[variant]} ${sizes[size]}`}
       disabled={isLoading}
-      {...props}
+      onClick={onClick}
     >
-      {isLoading ? 'Loading...' : children}
+      {isLoading ? <span aria-live="polite">Loading…</span> : children}
     </button>
   );
+}
+
+// ❌ Verboden patronen
+export const Button: React.FC<ButtonProps> = () => {};    // React.FC verboden
+import React from 'react';                               // niet nodig
+<button className="bg-blue-500">                          // hardcoded kleur
+```
+
+---
+
+## Bilingual System (Server + Client)
+
+```typescript
+// Server Component — altijd async, altijd getServerLocale()
+import { getServerLocale } from '@/lib/locale';
+import { getSiteCopy } from '@/content/siteCopy';
+
+export async function HeroSection() {
+  const locale = await getServerLocale(); // 'nl' | 'en'
+  const copy = getSiteCopy(locale);
+  return (
+    <section aria-label={copy.hero.ariaLabel}>
+      <h1>{copy.hero.title}</h1>
+      <p>{copy.hero.subtitle}</p>
+    </section>
+  );
+}
+
+// Client Component — useLocale hook
+'use client';
+import { useLocale } from '@/components/common/LocaleProvider';
+
+export function LanguageSwitcher() {
+  const { locale, toggleLocale, copy } = useLocale();
+  return (
+    <button onClick={toggleLocale} aria-label={copy.nav.switchLanguage}>
+      {locale === 'nl' ? 'EN' : 'NL'}
+    </button>
+  );
+}
+
+// Gelokaliseerde content ophalen
+import { getLocalizedProjects } from '@/content/projects';
+import { getAiPageContent }    from '@/content/ai';
+
+const projects = getLocalizedProjects(locale);
+const aiContent = getAiPageContent(locale);
+```
+
+---
+
+## Next.js 16 App Router Patterns
+
+### Server vs. Client Component beslismatrix
+
+| Scenario | Server Component | Client Component |
+|----------|-----------------|------------------|
+| Data fetching | ✅ default | ❌ fetch in useEffect |
+| Static content | ✅ default | ❌ |
+| Event handlers | ❌ | ✅ `'use client'` |
+| useState/useEffect | ❌ | ✅ `'use client'` |
+| Framer Motion hooks | ❌ | ✅ `'use client'` |
+| useLocale / useRouter | ❌ | ✅ `'use client'` |
+| Browser APIs | ❌ | ✅ `'use client'` |
+
+```typescript
+// Server: async data fetching
+export async function ProjectsSection() {
+  const locale = await getServerLocale();
+  const projects = getLocalizedProjects(locale);
+  const repos = await getPinnedRepos(); // server-side fetch
+  return <ProjectsClient projects={projects} repos={repos} />;
+}
+
+// Client: interactiviteit (filtering, animaties)
+'use client';
+import { useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+
+export function ProjectsClient({ projects, repos }: ProjectsClientProps) {
+  const [filter, setFilter] = useState<string>('all');
+  const prefersReduced = useReducedMotion();
+  // ...
+}
+
+// Zware componenten lazy-laden
+import dynamic from 'next/dynamic';
+const AiWorkshopDiagram = dynamic(
+  () => import('@/components/ui/AiWorkshopDiagram').then(m => m.AiWorkshopDiagram),
+  { loading: () => <div className="h-64 animate-pulse rounded-2xl bg-bg-tertiary-light dark:bg-bg-tertiary-dark" /> }
+);
+```
+
+---
+
+## Dark Mode Token Patroon
+
+```typescript
+// ✅ Altijd paired light/dark via `dark:` prefix
+<section className="bg-bg-secondary-light dark:bg-bg-secondary-dark">
+  <h2 className="text-text-primary-light dark:text-text-primary-dark text-heading-2">
+    {title}
+  </h2>
+  <p className="text-text-secondary-light dark:text-text-secondary-dark text-body">
+    {description}
+  </p>
+  <span className="text-accent-light dark:text-accent-dark">
+    {label}
+  </span>
+  <div className="border border-border-light dark:border-border-dark rounded-xl">
+    {children}
+  </div>
+</section>
+```
+
+---
+
+## Next/Image — Verplicht voor alle afbeeldingen
+
+```typescript
+import Image from 'next/image';
+
+// ✅ next/image met vereiste props
+<Image
+  src={project.imageUrl}
+  alt={project.title}         // altijd beschrijvend alt
+  width={1200}
+  height={630}
+  className="object-cover rounded-2xl"
+  sizes="(max-width: 768px) 100vw, 50vw"
+  priority={isAboveFold}      // true enkel voor LCP element
+/>
+
+// ❌ Nooit plain <img>
+<img src={project.image} alt=""> // WCAG overtreding + geen optimalisatie
+```
+
+---
+
+## Framer Motion — Reduced Motion Verplicht
+
+```typescript
+'use client';
+import { motion, useReducedMotion } from 'framer-motion';
+
+export function AnimatedCard({ children }: { children: React.ReactNode }) {
+  const prefersReduced = useReducedMotion();
+
+  const variants = prefersReduced
+    ? { hidden: {}, visible: {} }                            // geen animatie
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
+
+  return (
+    <motion.div
+      variants={variants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true }}
+      transition={{ duration: 0.3, ease: 'easeInOut' }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// Stagger — max 0.1s per item
+const container = {
+  visible: { transition: { staggerChildren: 0.08 } },
 };
 ```
 
 ---
 
-### Tailwind CSS Mastery
-**Pattern**: Efficient, maintainable Tailwind implementations
+## Performance Budgets
 
-**Key Skills**:
-- Utility-first CSS architecture
-- Design token extraction
-- Responsive patterns (`md:`, `lg:`, etc.)
-- Dark mode implementation
-- Custom Tailwind config
-- Performance optimization (PurgeCSS)
+| Metric | Target | Maximum |
+|--------|--------|--------|
+| LCP | < 2.0s | < 2.5s |
+| CLS | 0.0 | < 0.1 |
+| TBT | < 100ms | < 200ms |
+| Bundle | < 150KB gzip | < 200KB gzip |
 
-**Best Practices**:
-- ✅ Extract repeated classes into components
-- ✅ Use CSS Grid & Flexbox for layouts
-- ✅ Responsive mobile-first (`min-width` approach)
-- ✅ Consistent spacing (`space-y`, `gap`)
-- ✅ Custom colors from config, not hardcoded
-- ✅ DRY: `@apply` for complex utilities
+```typescript
+// Route-based code splitting (automatisch in App Router)
+// Zware componenten enkel lazy-laden indien > 20KB
+const Chart = dynamic(() => import('./Chart'), { ssr: false });
+```
 
-**Example - Responsive Grid**:
-```jsx
-<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-  {projects.map(project => (
-    <ProjectCard key={project.id} project={project} />
+---
+
+## Responsive Patterns
+
+```typescript
+// Mobile-first: base → sm: → md: → lg:
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-sm lg:gap-md">
+  {items.map(item => (
+    <article key={item.id} className="rounded-2xl p-md border border-border-light dark:border-border-dark">
+      <h3 className="text-heading-3 text-text-primary-light dark:text-text-primary-dark">{item.title}</h3>
+      <p className="mt-xs text-body-sm text-text-secondary-light dark:text-text-secondary-dark">{item.description}</p>
+    </article>
   ))}
 </div>
 ```
 
 ---
 
-### Next.js Optimization
-**Pattern**: Leveraging Next.js for performance & SEO
+## Accessibility (WCAG 2.1 AA — Gate C)
 
-**Key Skills**:
-- Image optimization (Next Image component)
-- Dynamic imports for code splitting
-- Static generation (SSG) vs. server rendering
-- Route prefetching
-- Metadata & open graph tags
-
-**Performance Techniques**:
-
-1. **Image Optimization**
 ```typescript
-import Image from 'next/image';
-
-interface ProjectCardProps {
-  project: { image: string; title: string };
-}
-
-export function ProjectCard({ project }: ProjectCardProps) { return (
-  <Image
-    src={project.image}
-    alt={project.title}
-    width={400}
-    height={300}
-    priority={false}
-    loading="lazy"
-  />
-);
+// ✅ Verplichte patronen
+<main>                                    // één per pagina
+<section aria-label="Featured Projects">  // beschrijvende label
+<nav aria-label="Main Navigation">        // onderscheid nav elementen
+<h1>Koen Vorsters</h1>                    // één h1 per pagina
+<button type="button" aria-label="Close menu"> // expliciet type + aria
+{errors.email && (
+  <span role="alert">{errors.email.message}</span>  // foutmelding via role
+)}
 ```
-
-2. **Code Splitting**
-```typescript
-import dynamic from 'next/dynamic';
-
-const HeavyChart = dynamic(() => import('./HeavyChart'), {
-  loading: () => <div>Loading chart...</div>,
-});
-```
-
-3. **Route Prefetching**
-```typescript
-import Link from 'next/link';
-
-export const Nav = () => (
-  <Link href="/projects" prefetch={true}>
-    Projects
-  </Link>
-);
-```
-
----
-
-### Animation & Interactions
-**Pattern**: Smooth, performant animations with Framer Motion
-
-**Key Skills**:
-- Framer Motion fundamentals
-- Page transitions
-- Scroll animations
-- Hover effects
-- Loading states
 
 **Example - Scroll Animation**:
 ```typescript

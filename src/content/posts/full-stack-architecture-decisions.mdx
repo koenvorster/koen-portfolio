@@ -1,0 +1,56 @@
+---
+slug: full-stack-architecture-decisions
+title: "Full-Stack Architecture: Making the Right Technology Choices"
+excerpt: A decision framework for choosing databases, APIs, and deployment strategies — based on real project lessons.
+date: 2025-04-05
+readingTime: 5
+tags: [Architecture, TypeScript, PostgreSQL, Next.js, DevOps]
+featured: false
+---
+
+# Full-Stack Architecture: Making the Right Technology Choices
+
+Every full-stack project starts with the same question: what tech do we use? The answer depends on constraints that most guides ignore — team size, existing infrastructure, expected traffic, and maintenance horizon. Here is the framework I apply before writing a single line of code.
+
+## Start with the data model
+
+The database choice cascades through your entire system. I default to PostgreSQL for anything with relational data, transactions, or uncertain query patterns. NoSQL is the right call for document stores, event logs, or genuine schema flexibility—not as a faster starting point.
+
+> **Your tech stack should be boring for your team's skill set, not boring in abstract. A team that knows Postgres inside-out will ship faster on Postgres than struggling with Mongo.**
+
+## API layer: REST vs tRPC vs GraphQL
+
+- **REST** — Best for public APIs, external integrations, or when client diversity matters
+- **tRPC** — Best for full-stack TypeScript teams that own both client and server
+- **GraphQL** — Best when mobile, web, and third-party clients have genuinely different data needs
+
+For most small-to-medium projects, I reach for Next.js API routes (REST) or tRPC. GraphQL adds operational complexity that typically only pays off at scale or with many external consumers.
+
+## The checklist I use
+
+**Use this before writing a single line of code:**
+
+- What is the expected request volume in 12 months?
+- Does the team own infrastructure or is it handed to a client?
+- Are there regulatory constraints on data location?
+- What is the on-call story if something breaks at 2am?
+- Can the architecture be explained in one diagram?
+- **Bonus:** Could this be 80% simpler if we removed 20% of scope?
+
+- REST — best for public APIs, external integrations, or simple CRUD
+- tRPC — best for TypeScript monorepos where client and server are co-owned
+- GraphQL — best when clients have genuinely different data needs (mobile vs web)
+
+For most portfolio-scale and SME projects I reach for Next.js API routes (REST) or tRPC. GraphQL adds operational overhead that only pays off at scale.
+
+## Deployment: Vercel vs Docker vs bare metal
+
+Vercel is unbeatable for Next.js front-ends and serverless APIs — zero config, edge network, preview deployments on every PR. For long-running services, WebSockets, or background workers, containerise with Docker and deploy to a VPS or managed Kubernetes. Bare metal is rarely justified unless you have unusual latency or data residency requirements.
+
+## The checklist I use
+
+- What is the expected request volume in 12 months?
+- Does the team own the infrastructure or is this handed to a client?
+- Are there regulatory constraints on data location?
+- What is the on-call story if something breaks at 2am?
+- Can the architecture be explained in one diagram?

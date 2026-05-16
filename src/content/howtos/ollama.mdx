@@ -1,0 +1,171 @@
+---
+title: "Lokale AI met Ollama"
+titleEn: "Local AI with Ollama"
+slug: "ollama"
+excerpt: "Ollama laat je krachtige LLMs lokaal draaien. Geen API-kosten, volledige privacy, werkt offline."
+excerptEn: "Ollama lets you run powerful LLMs locally. No API costs, full privacy, works offline."
+category: "local-ai"
+difficulty: "beginner"
+readingTime: 8
+tags: ["Ollama", "Local AI", "LLM", "Privacy"]
+icon: "cpu"
+color: "#6B7280"
+date: "2025-01-15"
+---
+
+# Lokale AI met Ollama
+
+Ollama maakt het draaien van grote taalmodellen op je eigen hardware eenvoudig. Met een enkel commando download en start je modellen als Llama 3, Mistral, of Phi-3 — zonder internetverbinding, zonder API-kosten, en met volledige controle over je data. Voor ontwikkelaars die privacy serieus nemen of die de kosten van cloud-AI willen vermijden, is Ollama een onmisbaar hulpmiddel.
+
+## Wat is Ollama?
+
+Ollama is een open-source tool die het beheer van lokale LLMs vereenvoudigt. Het handelt de download, opslag, en uitvoering van modellen af en biedt een REST API die compatibel is met de OpenAI API-structuur. Dit maakt integratie in bestaande applicaties eenvoudig — vervang simpelweg de base URL.
+
+Voordelen:
+- **Privacy**: Data verlaat nooit je machine
+- **Kosten**: Geen API-kosten, alleen stroom en hardware
+- **Offline**: Werkt volledig zonder internetverbinding
+- **Snelheid**: Geen netwerkslatentie voor lokale verzoeken
+- **Flexibiliteit**: Tientallen modellen beschikbaar
+
+## Installatie
+
+**Windows:**
+Download de installatie via [ollama.com/download](https://ollama.com/download) en voer het `.exe`-bestand uit. Ollama wordt automatisch als service ingesteld.
+
+**macOS:**
+```bash
+# Via de officiële download
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Of via Homebrew
+brew install ollama
+```
+
+**Linux:**
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+Na installatie start de Ollama-service automatisch. Controleer de status:
+
+```bash
+ollama --version
+```
+
+## Modellen Downloaden en Starten
+
+```bash
+# Download en start Llama 3 (8B parameters, ~4.7GB)
+ollama pull llama3
+ollama run llama3
+
+# Mistral (7B, uitstekend voor Europese talen)
+ollama pull mistral
+ollama run mistral
+
+# CodeLlama (geoptimaliseerd voor code)
+ollama pull codellama
+ollama run codellama
+
+# Phi-3 Mini (3.8B, snel en efficiënt)
+ollama pull phi3
+ollama run phi3
+
+# Llama 3.1 met grote context (70B, vereist krachtige GPU)
+ollama pull llama3.1:70b
+```
+
+> **Tip:** Gebruik `ollama list` om je geïnstalleerde modellen te bekijken en `ollama rm modelname` om een model te verwijderen.
+
+## REST API Gebruik
+
+Ollama biedt een REST API op `http://localhost:11434`. Gebruik het direct met curl:
+
+```bash
+# Chat completion
+curl http://localhost:11434/api/chat \
+  -d '{
+    "model": "llama3",
+    "messages": [
+      {"role": "user", "content": "Schrijf een TypeScript functie die een array sorteert"}
+    ]
+  }'
+
+# Genereer tekst (streaming)
+curl http://localhost:11434/api/generate \
+  -d '{
+    "model": "mistral",
+    "prompt": "Leg uit wat recursie is in 3 zinnen",
+    "stream": false
+  }'
+```
+
+TypeScript integratie met de OpenAI-compatibele API:
+
+```typescript
+import OpenAI from 'openai';
+
+const ollama = new OpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama', // Vereist een waarde maar wordt niet gecontroleerd
+});
+
+async function chat(prompt: string): Promise<string> {
+  const response = await ollama.chat.completions.create({
+    model: 'llama3',
+    messages: [{ role: 'user', content: prompt }],
+  });
+  
+  return response.choices[0].message.content ?? '';
+}
+
+// Gebruik
+const antwoord = await chat('Wat is het verschil tussen interface en type in TypeScript?');
+console.log(antwoord);
+```
+
+## Open WebUI Installeren
+
+Open WebUI geeft je een ChatGPT-achtige interface voor Ollama:
+
+```bash
+docker run -d \
+  -p 3000:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -v open-webui:/app/backend/data \
+  --name open-webui \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+
+Open `http://localhost:3000` voor de interface. De eerste keer maak je een admin-account aan.
+
+## Verbinden met n8n en Langflow
+
+**n8n**: Gebruik de `Ollama` node of een `HTTP Request` node met base URL `http://host.docker.internal:11434` (als n8n in Docker draait).
+
+**Langflow**: Voeg het `Ollama` component toe en stel de base URL in op `http://localhost:11434` (of `http://host.docker.internal:11434` voor Docker).
+
+## Hardware Vereisten
+
+| Model | Parameters | VRAM (GPU) | RAM (CPU) | Snelheid |
+|-------|-----------|------------|-----------|---------|
+| Phi-3 Mini | 3.8B | 4GB | 8GB | Snel |
+| Mistral | 7B | 8GB | 16GB | Goed |
+| Llama 3 | 8B | 8GB | 16GB | Goed |
+| Llama 3.1 | 70B | 40GB | 64GB | Langzaam |
+
+> **Tip:** Zonder GPU draait Ollama op de CPU — dat werkt, maar is significant langzamer. Een NVIDIA GPU met CUDA-ondersteuning of een Apple Silicon Mac (M1/M2/M3) geeft de beste prestaties.
+
+## Performance Tips
+
+**Gebruik quantized modellen**: `ollama pull llama3:8b-instruct-q4_0` gebruikt minder geheugen met minimaal kwaliteitsverlies.
+
+**Houd modellen in geheugen**: Stuur een lege request met `keep_alive: -1` om het model permanent in geheugen te houden voor snellere respons.
+
+**Parallelle verzoeken**: Ollama ondersteunt meerdere gelijktijdige verzoeken als je voldoende VRAM hebt.
+
+**GPU offloading**: Als je niet genoeg VRAM hebt voor het volledige model, kan Ollama lagen offloaden naar de CPU — trager, maar het werkt.
+
+Ollama is de eerste stap naar een volledig lokale AI-stack. Combineer het met Langflow voor visuele pipelines of n8n voor automatisering, en je hebt een krachtige AI-omgeving die volledig onder jouw controle staat.

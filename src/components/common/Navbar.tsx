@@ -8,6 +8,10 @@ import { Menu, X, Code2, LogIn, LogOut, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { Locale } from '@/content/siteCopy';
+import { getLocalizedPath } from '@/lib/locale-routing';
+import { stripLocaleFromPathname } from '@/lib/locale-routing';
 
 interface NavLink {
   href: string;
@@ -15,20 +19,24 @@ interface NavLink {
   section: string | null;
 }
 
-const navLinks: NavLink[] = [
-  { href: '/', label: 'Home', section: null },
-  { href: '/#about', label: 'About', section: 'about' },
-  { href: '/#projects', label: 'Projects', section: 'projects' },
-  { href: '/blog', label: 'Blog', section: null },
-  { href: '/#contact', label: 'Contact', section: 'contact' },
-];
-
 export const Navbar = () => {
   const pathname = usePathname();
+  const normalizedPathname = stripLocaleFromPathname(pathname);
   const { data: session, status } = useSession();
+  const { locale, copy, setLocale } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+
+  const navLinks: NavLink[] = [
+    { href: getLocalizedPath('/', locale), label: copy.nav.home, section: null },
+    { href: `${getLocalizedPath('/', locale)}#about`, label: copy.nav.about, section: 'about' },
+    { href: getLocalizedPath('/ai', locale), label: copy.nav.ai, section: null },
+    { href: `${getLocalizedPath('/', locale)}#projects`, label: copy.nav.projects, section: 'projects' },
+    { href: getLocalizedPath('/blog', locale), label: copy.nav.blog, section: null },
+    { href: getLocalizedPath('/cv', locale), label: copy.nav.cv, section: null },
+    { href: `${getLocalizedPath('/', locale)}#contact`, label: copy.nav.contact, section: 'contact' },
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,11 +47,11 @@ export const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    if (pathname !== '/') {
+    if (normalizedPathname !== '/') {
       setActiveSection(null);
       return;
     }
-    const sectionIds = ['about', 'projects', 'contact'];
+    const sectionIds = ['about', 'ai', 'projects', 'contact'];
     const observers: IntersectionObserver[] = [];
 
     sectionIds.forEach((id) => {
@@ -60,13 +68,31 @@ export const Navbar = () => {
     });
 
     return () => observers.forEach((o) => o.disconnect());
-  }, [pathname]);
+  }, [normalizedPathname]);
 
   const isActive = (link: NavLink) => {
-    if (link.href === '/') return pathname === '/' && !activeSection;
-    if (link.section) return pathname === '/' && activeSection === link.section;
-    return pathname.startsWith(link.href);
+    if (link.section === null && stripLocaleFromPathname(link.href) === '/') {
+      return normalizedPathname === '/' && !activeSection;
+    }
+    if (link.section) return normalizedPathname === '/' && activeSection === link.section;
+    return normalizedPathname.startsWith(stripLocaleFromPathname(link.href));
   };
+
+  const renderLocaleButton = (targetLocale: Locale) => (
+    <button
+      type="button"
+      onClick={() => setLocale(targetLocale)}
+      className={cn(
+        'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+        locale === targetLocale
+          ? 'bg-accent text-secondary'
+          : 'text-text-muted hover:bg-text-main/5 hover:text-text-main'
+      )}
+      aria-pressed={locale === targetLocale}
+    >
+      {targetLocale.toUpperCase()}
+    </button>
+  );
 
   return (
     <nav
@@ -80,7 +106,7 @@ export const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2 group">
+          <Link href={getLocalizedPath('/', locale)} className="flex items-center space-x-2 group">
             <div className="bg-gradient-to-br from-accent to-blue-600 p-2 rounded-xl group-hover:scale-105 transition-transform shadow-lg shadow-accent/20">
               <Code2 className="w-5 h-5 text-secondary" />
             </div>
@@ -110,36 +136,40 @@ export const Navbar = () => {
 
             {/* Auth & Theme Area */}
             <div className="flex items-center space-x-3 border-l border-text-muted/10 pl-4">
-              <ThemeToggle />
+              <div className="flex items-center gap-1 rounded-lg border border-text-muted/10 p-1" aria-label={copy.nav.language}>
+                {renderLocaleButton('nl')}
+                {renderLocaleButton('en')}
+              </div>
+              <ThemeToggle ariaLabelDark={copy.nav.themeToDark} ariaLabelLight={copy.nav.themeToLight} />
               {status === 'loading' ? (
                 <div className="w-8 h-8 rounded-full bg-text-main/5 animate-pulse" />
               ) : session ? (
                 <div className="flex items-center space-x-3">
                   <Link
-                    href="/admin"
+                    href="/admin/dashboard"
                     className={cn(
                       "flex items-center space-x-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                       pathname.startsWith('/admin') ? "bg-accent/10 text-accent" : "text-text-muted hover:text-text-main"
                     )}
                   >
                     <User className="w-4 h-4" />
-                    <span className="hidden lg:inline">Admin</span>
+                    <span className="hidden lg:inline">{copy.nav.admin}</span>
                   </Link>
                   <button
                     onClick={() => signOut()}
                     className="p-2 rounded-lg text-text-muted hover:text-red-500 hover:bg-red-500/5 transition-all"
-                    title="Sign Out"
+                    title={copy.nav.signOutTitle}
                   >
                     <LogOut className="w-5 h-5" />
                   </button>
                 </div>
               ) : (
                 <button
-                  onClick={() => signIn('github')}
+                  onClick={() => signIn('github', { callbackUrl: '/admin/dashboard' })}
                   className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-text-main text-secondary text-sm font-bold hover:scale-105 transition-all"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>Login</span>
+                  <span>{copy.nav.login}</span>
                 </button>
               )}
             </div>
@@ -149,7 +179,7 @@ export const Navbar = () => {
           <div className="md:hidden">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label={mobileOpen ? 'Sluit menu' : 'Open menu'}
+              aria-label={mobileOpen ? copy.nav.closeMenu : copy.nav.openMenu}
               aria-expanded={mobileOpen}
               className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-text-main/5 transition-colors"
             >
@@ -189,34 +219,41 @@ export const Navbar = () => {
                 {session ? (
                   <div className="space-y-1">
                     <Link
-                      href="/admin"
+                      href="/admin/dashboard"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center space-x-2 px-4 py-3 rounded-lg text-base font-medium text-text-muted hover:text-text-main"
                     >
                       <User className="w-5 h-5" />
-                      <span>Admin Dashboard</span>
+                      <span>{copy.nav.adminDashboard}</span>
                     </Link>
                     <button
                       onClick={() => signOut()}
                       className="flex items-center space-x-2 w-full px-4 py-3 rounded-lg text-base font-medium text-red-500 hover:bg-red-500/5 transition-all"
                     >
                       <LogOut className="w-5 h-5" />
-                      <span>Logout</span>
+                      <span>{copy.nav.logout}</span>
                     </button>
                   </div>
                 ) : (
                   <button
-                    onClick={() => signIn('github')}
+                    onClick={() => signIn('github', { callbackUrl: '/admin/dashboard' })}
                     className="flex items-center space-x-2 w-full px-4 py-3 rounded-lg bg-text-main text-secondary text-base font-bold"
                   >
                     <LogIn className="w-5 h-5" />
-                    <span>Login with GitHub</span>
+                    <span>{copy.nav.loginWithGithub}</span>
                   </button>
                 )}
 
                 <div className="pt-4 mt-4 flex items-center justify-between border-t border-text-muted/5">
-                  <span className="text-sm font-medium text-text-muted">Theme</span>
-                  <ThemeToggle />
+                  <span className="text-sm font-medium text-text-muted">{copy.nav.theme}</span>
+                  <ThemeToggle ariaLabelDark={copy.nav.themeToDark} ariaLabelLight={copy.nav.themeToLight} />
+                </div>
+                <div className="pt-4 mt-4 flex items-center justify-between border-t border-text-muted/5">
+                  <span className="text-sm font-medium text-text-muted">{copy.nav.language}</span>
+                  <div className="flex items-center gap-1 rounded-lg border border-text-muted/10 p-1">
+                    {renderLocaleButton('nl')}
+                    {renderLocaleButton('en')}
+                  </div>
                 </div>
               </div>
             </div>

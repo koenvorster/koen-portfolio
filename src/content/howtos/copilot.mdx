@@ -1,0 +1,152 @@
+---
+title: "GitHub Copilot & Copilot CLI"
+titleEn: "GitHub Copilot & Copilot CLI"
+slug: "copilot"
+excerpt: "GitHub Copilot is meer dan autocomplete. Met agents, MCP en de CLI wordt het een echte AI-developer companion."
+excerptEn: "GitHub Copilot is more than autocomplete. With agents, MCP and the CLI it becomes a true AI developer companion."
+category: "dev-tools"
+difficulty: "intermediate"
+readingTime: 9
+tags: ["Copilot", "GitHub", "CLI", "Agent"]
+icon: "code"
+color: "#0EA5E9"
+date: "2024-12-15"
+---
+
+# GitHub Copilot & Copilot CLI
+
+GitHub Copilot is de afgelopen jaren uitgegroeid van een slimme autocomplete-tool tot een volwaardige AI-developer companion. Met Copilot Chat, agent mode voor multi-file edits, en de Copilot CLI heb je een krachtige assistent in elke fase van je ontwikkelproces.
+
+## Setup in VS Code
+
+Installeer de officiële extensies:
+
+1. **GitHub Copilot** — voor code-aanvullingen
+2. **GitHub Copilot Chat** — voor conversationele AI in je editor
+
+Log in met je GitHub-account via de Accounts-knop in de statusbalk. Je hebt een actief Copilot-abonnement nodig (gratis voor studenten en open-source maintainers, betaald voor anderen).
+
+Handige VS Code instellingen:
+
+```json
+{
+  "github.copilot.enable": {
+    "*": true,
+    "markdown": true,
+    "plaintext": false
+  },
+  "github.copilot.chat.localeOverride": "nl",
+  "editor.inlineSuggest.enabled": true,
+  "editor.inlineSuggest.showToolbar": "onHover"
+}
+```
+
+## Copilot Chat Best Practices
+
+Copilot Chat is het meest krachtig als je het de juiste context geeft. Gebruik slash-commando's voor specifieke taken:
+
+- `/explain` — laat de geselecteerde code uitleggen
+- `/fix` — vraag om een bugfix voor geselecteerde code
+- `/tests` — genereer unit tests voor een functie
+- `/doc` — schrijf documentatie voor de geselecteerde code
+
+> **Tip:** Open de chat met `Ctrl+Shift+I` (Windows) of `Cmd+Shift+I` (Mac) en gebruik `@workspace` om je hele codebase als context mee te geven.
+
+Effectieve prompts voor Copilot Chat:
+
+```
+@workspace Refactor de AuthService klasse om dependency injection te gebruiken.
+Zorg dat alle bestaande tests blijven slagen.
+
+Schrijf unit tests voor de validateEmail functie in /src/utils/validation.ts.
+Gebruik Vitest en dek edge cases af zoals lege strings en internationale domeinen.
+```
+
+## Copilot CLI
+
+De Copilot CLI brengt AI-assistentie naar je terminal. Installeer het als GitHub CLI extensie:
+
+```bash
+gh extension install github/gh-copilot
+```
+
+**Uitleg van commando's:**
+```bash
+gh copilot explain "git rebase -i HEAD~3"
+```
+
+**Shell-commando's genereren:**
+```bash
+gh copilot suggest "find alle grote bestanden groter dan 100MB in de huidige directory"
+```
+
+**Alias instellen voor snellere toegang:**
+```bash
+# In je .bashrc of .zshrc
+alias ghce='gh copilot explain'
+alias ghcs='gh copilot suggest'
+```
+
+## Custom Instructions met `.github/copilot-instructions.md`
+
+Je kunt Copilot's gedrag aanpassen voor je specifieke project door een instructiebestand toe te voegen:
+
+```markdown
+# Copilot Instructies voor dit Project
+
+## Tech Stack
+- Next.js 15 met App Router
+- TypeScript (strict mode)
+- Tailwind CSS
+- Prisma ORM met PostgreSQL
+
+## Code Stijl
+- Gebruik altijd named exports (geen default exports voor components)
+- Prefer `const` over `let` waar mogelijk
+- Schrijf JSDoc-comments voor publieke functies
+- Gebruik Nederlandse variabelenamen alleen als de domeinkennis dit vereist
+
+## Testing
+- Gebruik Vitest voor unit tests
+- Gebruik Playwright voor e2e tests
+- Streef naar minimaal 80% test coverage voor business logic
+
+## Verboden Patronen
+- Gebruik nooit `any` type zonder expliciete uitleg
+- Geen console.log in productie code
+- Geen inline styles — gebruik altijd Tailwind classes
+```
+
+Sla dit op als `.github/copilot-instructions.md` in je repository. Copilot Chat gebruikt dit automatisch als context.
+
+## Agent Mode voor Multi-file Edits
+
+Copilot's agent mode (beschikbaar via het dropdown-menu in de chat) kan meerdere bestanden tegelijkertijd aanpassen. Dit is krachtig voor:
+
+- **Refactoring**: Hernoem een component of interface door de hele codebase
+- **Feature toevoeging**: "Voeg authenticatie toe aan alle protected routes"
+- **Migratie**: "Migreer alle class components naar function components met hooks"
+
+Best practices voor agent mode:
+1. Commit je huidige werk voor je begint
+2. Beschrijf de gewenste uitkomst, niet de implementatiestappen
+3. Review elke wijziging zorgvuldig voor je accepteert
+4. Gebruik "Keep" of "Discard" per bestandswijziging
+
+## Tips voor Code Review
+
+Copilot kan je helpen bij code reviews door specifieke aspecten te analyseren:
+
+```
+Review deze PR-diff op:
+1. Potentiële security-kwetsbaarheden
+2. Performance-problemen bij grote datasets
+3. Ontbrekende error handling
+4. Mogelijkheden voor code hergebruik
+
+[plak hier je diff]
+```
+
+Gebruik `@workspace /fix` om gesuggereerde fixes direct toe te passen op je codebase.
+
+GitHub Copilot is het meest waardevol als je het actief in je workflow integreert — niet als een passieve aanvullingsdienst, maar als een actieve samenwerkingspartner die je helpt sneller en kwalitatief beter code te schrijven.

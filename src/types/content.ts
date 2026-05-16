@@ -3,7 +3,7 @@
  * Components must import from here — never duplicate type definitions.
  */
 
-export type { BlogPost, BlogSection } from '@/content/blog';
+export type { MdxPost } from '@/content/blog';
 export type { Project } from '@/content/projects';
 export type { TimelineEntry, StatItem } from '@/content/experience';
 

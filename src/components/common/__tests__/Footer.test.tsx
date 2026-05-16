@@ -61,7 +61,7 @@ describe('Footer', () => {
 
   it('all social links carry target="_blank" and rel="noopener noreferrer"', () => {
     renderWithProviders(<Footer />);
-    const socialLabels = ['GitHub', 'LinkedIn', 'Twitter', 'Email'];
+    const socialLabels = ['GitHub', 'LinkedIn', 'Twitter'];
     for (const label of socialLabels) {
       const link = screen.getByRole('link', { name: label });
       expect(link).toHaveAttribute('target', '_blank');
@@ -86,7 +86,7 @@ describe('Footer', () => {
     // The brand link text "Koen Vorsters" is split across a text node + <span>
     // getByRole resolves the full accessible name, so this uniquely matches it
     const brandLink = screen.getByRole('link', { name: /koen\s+vorsters/i });
-    expect(brandLink).toHaveAttribute('href', '/');
+    expect(brandLink).toHaveAttribute('href', '/nl');
   });
 
   it('passes axe accessibility audit', async () => {

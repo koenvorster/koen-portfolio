@@ -1,0 +1,134 @@
+---
+slug: designing-agentic-workflows-for-smes
+title: Designing Agentic Workflows for SMEs
+excerpt: A practical framework for turning AI ideas into production-ready workflows for customer service, QA, and decision support.
+date: 2026-05-15
+readingTime: 7
+tags: [AI, Agents, SME, Automation, Architecture]
+featured: true
+---
+
+Most SME teams do not need a magical AI platform. They need a workflow that reliably takes work off people, fits their existing tools, and stays understandable after the first demo. That is where agentic workflows become interesting.
+
+Instead of treating AI as a chat box, I treat it as a system with roles: one component understands the request, one component executes work, and one component validates output before anything reaches a user or business system.
+
+## What SMEs actually need from AI
+
+The most promising AI use cases for SMEs are not the flashiest ones. They are the tasks that are repeated every day, slow down operations, and already follow a recognisable structure.
+
+In practice, that usually means three categories:
+
+- customer service flows with repetitive questions and clear system actions
+- QA and regression work that follows repeatable rules
+- data-to-decision pipelines where raw information must become a usable summary or dashboard
+
+The common mistake is starting with a model instead of starting with the workflow. If you start with the workflow, the technical design becomes much clearer.
+
+## The architecture I use
+
+For SME projects, I prefer a simple layered setup:
+
+1. **Intake layer** captures the request from email, form, chat, or internal system.
+2. **Routing layer** classifies the request and decides which workflow should run.
+3. **Execution layer** performs one or more focused tasks.
+4. **Validation layer** checks output quality, confidence, and policy constraints.
+5. **Action layer** writes back to the CRM, ERP, dashboard, or ticketing system.
+
+That keeps the system auditable. You can inspect where things go wrong, swap a model without rewriting the whole flow, and add guardrails where they matter.
+
+```ts
+type WorkflowTask = {
+  type: 'support' | 'qa' | 'reporting';
+  payload: Record<string, unknown>;
+};
+
+type WorkflowResult = {
+  accepted: boolean;
+  summary: string;
+  nextAction?: 'reply' | 'create-ticket' | 'request-review';
+};
+
+export async function runWorkflow(task: WorkflowTask): Promise<WorkflowResult> {
+  const route = await classifyTask(task);
+  const draft = await executeTask(route, task.payload);
+  const review = await validateOutput(route, draft);
+
+  if (!review.accepted) {
+    return {
+      accepted: false,
+      summary: review.reason,
+      nextAction: 'request-review',
+    };
+  }
+
+  return {
+    accepted: true,
+    summary: review.summary,
+    nextAction: review.nextAction,
+  };
+}
+```
+
+## Use case 1: customer service that can actually act
+
+Many teams already use AI to generate draft replies. That helps, but it still leaves the operational step to a person. A better workflow is one where the system can classify the request, fetch context, draft the answer, and trigger the next action.
+
+For example:
+
+- a delivery request becomes a CRM lookup plus a status reply
+- a product question becomes retrieval against internal documentation
+- a complaint becomes a ticket with enriched context instead of an email chain
+
+The key design rule is simple: do not give one giant agent too much freedom. Use a narrow agent for classification, a narrow agent for writing, and a clear boundary for side effects.
+
+## Use case 2: intelligent QA with lower maintenance cost
+
+One of the most overlooked AI opportunities for SMEs is quality assurance. Traditional UI automation is powerful, but it becomes expensive when tests break for cosmetic reasons.
+
+An AI-assisted QA workflow works best when it does not replace deterministic tests, but complements them:
+
+- detect UI changes and compare intent instead of raw selectors only
+- classify failures into probable regression, flaky test, or expected change
+- generate a structured test summary for the team
+
+That reduces noise and helps teams spend their time on real defects instead of repetitive triage.
+
+## Use case 3: turning raw data into decisions
+
+Plenty of SMEs have data, but very few have a clean path from data to decision. This is where an agentic workflow becomes valuable: not as a replacement for BI tooling, but as an interpretation layer on top of it.
+
+The workflow can:
+
+- pull data from existing exports or APIs
+- normalise and label the information
+- detect anomalies or trends
+- produce a management-ready summary with concrete follow-up actions
+
+That is much more useful than asking a chatbot, “What do you see in this spreadsheet?” without context or controls.
+
+## Rollout strategy: start narrow, not broad
+
+The fastest way to lose trust is to automate too much at once. I prefer a staged rollout:
+
+1. Pick one workflow with clear business value.
+2. Keep the first version human-reviewed.
+3. Measure time saved, error rate, and intervention rate.
+4. Only automate side effects when the validation layer is stable.
+
+This makes the AI system easier to sell internally as well. Teams trust systems they can observe, measure, and override.
+
+## What makes the difference in production
+
+The technical success of an agentic workflow usually depends less on the model and more on the surrounding engineering:
+
+- strong task framing
+- explicit validation rules
+- structured output
+- audit logs
+- clean integration boundaries
+
+That is the difference between a promising AI demo and a system that an SME can actually run every week.
+
+## Final takeaway
+
+For SMEs, the best AI strategy is rarely “buy a bigger model.” It is “design a better workflow.” Once you know where classification, execution, validation, and system actions belong, AI becomes much more practical, cheaper to maintain, and easier to trust.

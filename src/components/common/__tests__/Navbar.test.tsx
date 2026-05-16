@@ -26,14 +26,7 @@ jest.mock('next/link', () => ({
 }));
 
 // Mock framer-motion
-jest.mock('framer-motion', () => ({
-  motion: new Proxy({}, {
-    get: (_target, prop) =>
-      ({ children, ...rest }: { children?: React.ReactNode; [key: string]: unknown }) =>
-        React.createElement(prop as string, rest, children),
-  }),
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+jest.mock('framer-motion', () => require('@/tests/mocks/framer-motion'));
 
 // Mock ThemeToggle — isolate from hydration concerns
 jest.mock('@/components/common/ThemeToggle', () => ({
@@ -56,10 +49,13 @@ describe('Navbar — unauthenticated', () => {
 
   it('renders all desktop nav links', () => {
     renderWithProviders(<Navbar />);
-    expect(screen.getAllByRole('link', { name: /home/i })[0]).toHaveAttribute('href', '/');
-    expect(screen.getAllByRole('link', { name: /about/i })[0]).toHaveAttribute('href', '/about');
-    expect(screen.getAllByRole('link', { name: /projects/i })[0]).toHaveAttribute('href', '/projects');
-    expect(screen.getAllByRole('link', { name: /contact/i })[0]).toHaveAttribute('href', '/contact');
+    expect(screen.getAllByRole('link', { name: /home/i })[0]).toHaveAttribute('href', '/nl');
+    expect(screen.getAllByRole('link', { name: /over/i })[0]).toHaveAttribute('href', '/nl#about');
+    expect(screen.getAllByRole('link', { name: /^ai$/i })[0]).toHaveAttribute('href', '/nl/ai');
+    expect(screen.getAllByRole('link', { name: /projecten/i })[0]).toHaveAttribute('href', '/nl#projects');
+    expect(screen.getAllByRole('link', { name: /blog/i })[0]).toHaveAttribute('href', '/nl/blog');
+    expect(screen.getByRole('button', { name: 'NL' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('renders Login button when not authenticated', () => {
@@ -92,13 +88,12 @@ describe('Navbar — authenticated', () => {
 
   it('shows Admin link when session active', () => {
     renderWithProviders(<Navbar />);
-    expect(screen.getAllByRole('link', { name: /admin/i })[0]).toHaveAttribute('href', '/admin');
+    expect(screen.getAllByRole('link', { name: /admin/i })[0]).toHaveAttribute('href', '/admin/dashboard');
   });
 
   it('shows Sign Out button when session active', () => {
     renderWithProviders(<Navbar />);
-    // Sign out button has title="Sign Out"
-    expect(screen.getByTitle('Sign Out')).toBeInTheDocument();
+    expect(screen.getByTitle('Uitloggen')).toBeInTheDocument();
   });
 });
 

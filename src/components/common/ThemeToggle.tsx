@@ -4,7 +4,12 @@ import { useState, useEffect } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
-export function ThemeToggle() {
+interface ThemeToggleProps {
+  ariaLabelDark?: string;
+  ariaLabelLight?: string;
+}
+
+export function ThemeToggle({ ariaLabelDark, ariaLabelLight }: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -25,7 +30,7 @@ export function ThemeToggle() {
     <button
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       className="p-2 rounded-lg bg-text-main/5 text-text-muted hover:text-accent hover:bg-accent/5 transition-all"
-      aria-label={theme === 'dark' ? 'Schakel naar licht thema' : 'Schakel naar donker thema'}
+      aria-label={theme === 'dark' ? (ariaLabelLight ?? 'Switch to light theme') : (ariaLabelDark ?? 'Switch to dark theme')}
     >
       {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
     </button>

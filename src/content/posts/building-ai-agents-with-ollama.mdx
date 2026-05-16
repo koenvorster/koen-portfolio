@@ -1,0 +1,59 @@
+---
+slug: building-ai-agents-with-ollama
+title: Building Local AI Agents with Ollama and Python
+excerpt: How to orchestrate multiple LLM-powered agents locally — no cloud costs, full privacy, and surprising capability.
+date: 2025-05-10
+readingTime: 6
+tags: [AI, Python, Ollama, LLM, Agents]
+featured: true
+---
+
+Running large language models locally used to require expensive hardware and deep ML expertise. Ollama changed that. With a single command you can pull Llama 3, Mistral, or Phi-4 and start making API calls — no GPU required for smaller models, no cloud subscription, and your data never leaves your machine.
+
+## Why local LLMs for agents?
+
+Cloud LLM APIs are powerful but come with three friction points for production agent systems: cost at scale, latency on each round-trip, and privacy concerns when processing business data. A local setup eliminates all three. For tasks like document summarisation, intent classification, or code generation in a CI pipeline, a well-quantised 7B model running on a developer laptop is more than sufficient.
+
+## The architecture
+
+The system I built for a client uses three specialised agents — a Router, a Worker, and a Reviewer — each backed by the same Ollama instance but prompted differently. The Router classifies incoming tasks and dispatches them. Workers handle domain-specific execution. The Reviewer validates output quality before returning a result.
+
+```python
+import httpx
+
+OLLAMA_URL = "http://localhost:11434/api/generate"
+
+async def call_agent(model: str, system: str, prompt: str) -> str:
+    async with httpx.AsyncClient(timeout=60) as client:
+        response = await client.post(OLLAMA_URL, json={
+            "model": model,
+            "system": system,
+            "prompt": prompt,
+            "stream": False,
+        })
+    return response.json()["response"]
+```
+
+## YAML-driven configuration
+
+Rather than hardcoding prompts and routing logic, I define agents in YAML. This makes it trivial to swap models, adjust system prompts, or add new agent types without touching Python code — a pattern I now use in every agent project.
+
+```yaml
+agents:
+  router:
+    model: phi4-mini
+    system: "Classify the task into: summarise | generate | review"
+  worker:
+    model: llama3.2
+    system: "You are a senior software engineer. Be concise and precise."
+  reviewer:
+    model: mistral
+    system: "Review the output for correctness and completeness."
+```
+
+## Key takeaways
+
+- Ollama's REST API is dead simple — any HTTP client works
+- Model selection matters more than prompt length for speed
+- YAML config + Python data classes = maintainable agent systems
+- Quantised models (Q4_K_M) give 80% of the quality at 25% of the memory

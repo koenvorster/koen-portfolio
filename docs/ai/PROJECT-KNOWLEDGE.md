@@ -48,10 +48,50 @@ Rollback and smoke testing are not optional extras.
 
 ## Project Assumptions
 
-- the site will be built with Next.js 14+
-- the first release should stay simple
-- quality matters more than raw speed of output
-- AI assistance is expected throughout the lifecycle
+- Next.js 15 (App Router) — `src/app`
+- TypeScript strict — geen `any`, geen `React.FC<Props>`
+- Tailwind CSS v4 — design tokens in globals.css
+- Content-first — data in `src/content/`, nooit hardcoded in componenten
+- Auth: Keycloak self-hosted SSO via NextAuth.js adapter (ADR-009)
+- E-mail: Resend + Upstash Redis rate limiting (ADR-005)
+- Testing: Jest + RTL + jest-axe (unit) + Playwright (E2E)
+- AI assistance expected throughout the lifecycle
+
+---
+
+## Current Tech Stack (actueel — mei 2026)
+
+| Concern | Keuze |
+|---------|-------|
+| Framework | Next.js 15 (App Router) |
+| Auth | Keycloak (self-hosted) + NextAuth.js |
+| Styling | Tailwind CSS v4 + Framer Motion |
+| Blog/Howtos | MDX + next-mdx-remote + Shiki |
+| E-mail | Resend |
+| AI chat | Vercel AI SDK + OpenAI |
+| Analytics | Vercel Analytics |
+| Caching/Rate limiting | Upstash Redis |
+| Tests | Jest + RTL + jest-axe + Playwright |
+| Visual diff | Storybook + Chromatic |
+| CI/CD | GitHub Actions (Gate A/B/C) |
+
+---
+
+## File Locations (verplicht na ADR-002)
+
+| Type | Pad |
+|------|-----|
+| Route pages | `src/app/` |
+| Componenten | `src/components/` |
+| Content data | `src/content/` |
+| Utilities | `src/lib/` |
+| Hooks | `src/hooks/` |
+| Types | `src/types/` |
+| Tests (shared) | `src/tests/` |
+| E2E | `e2e/` |
+| Agent gems | `.github/agents/` |
+
+**NOOIT**: `src/data/`, `src/utils/`, `src/pages/`
 
 ---
 

@@ -1,23 +1,24 @@
 import { test, expect } from '@playwright/test';
 
-test('"Projects" nav link href contains "#projects" or "/projects"', async ({ page }) => {
-  await page.goto('/');
-  const link = page.getByRole('navigation').getByRole('link', { name: /projects/i }).first();
+test('"Projects" nav link href contains "#projects"', async ({ page }) => {
+  await page.goto('/nl/');
+  // NL: "Projecten", EN: "Projects" — both contain "project"
+  const link = page.getByRole('navigation').getByRole('link', { name: /project/i }).first();
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   expect(href).toMatch(/projects/i);
 });
 
-test('"Contact" nav link href contains "#contact" or "/contact"', async ({ page }) => {
-  await page.goto('/');
-  const link = page.getByRole('navigation').getByRole('link', { name: /contact/i }).first();
+test('"Contact" nav link href contains "#contact"', async ({ page }) => {
+  await page.goto('/nl/');
+  const link = page.getByRole('navigation').getByRole('link', { name: /^contact$/i }).first();
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   expect(href).toMatch(/contact/i);
 });
 
 test('keyboard tab reaches a focusable element', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/nl/');
   await page.keyboard.press('Tab');
   const focused = page.locator(':focus');
   await expect(focused).toBeAttached();
@@ -25,7 +26,7 @@ test('keyboard tab reaches a focusable element', async ({ page }) => {
 
 test('mobile hamburger menu opens on 375px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/');
+  await page.goto('/nl/');
 
   // Look for a button that is typically a hamburger/menu toggle
   const menuButton = page

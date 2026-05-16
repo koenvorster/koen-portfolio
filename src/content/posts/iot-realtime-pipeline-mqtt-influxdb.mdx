@@ -1,0 +1,59 @@
+---
+slug: iot-realtime-pipeline-mqtt-influxdb
+title: "IoT Real-Time Data Pipelines: MQTT + InfluxDB + Grafana"
+excerpt: "A practical guide to building industrial-grade sensor data pipelines from embedded hardware to live dashboards."
+date: 2025-04-22
+readingTime: 7
+tags: [IoT, MQTT, InfluxDB, Python, Grafana, Embedded]
+featured: true
+---
+
+Industrial IoT projects live or die on data pipeline reliability. A temperature sensor that drops readings, a dashboard that lags 10 minutes behind, or an alert that fires twice — these issues erode trust in the entire system. This post walks through the stack I use for production IoT deployments.
+
+## The stack
+
+- Embedded firmware (C / MicroPython) publishes sensor readings via MQTT
+- Mosquitto broker receives and routes all messages
+- Python bridge service subscribes, validates, and writes to InfluxDB
+- InfluxDB stores time-series data with nanosecond precision
+- Grafana visualises live metrics and triggers alerts
+
+## MQTT topic design
+
+Topic structure is critical. A flat namespace breaks as soon as you add a second device. I use a hierarchical pattern that encodes site, device type, device ID, and metric — making wildcard subscriptions and per-device dashboards trivial.
+
+```bash
+# Topic structure: {site}/{type}/{device_id}/{metric}
+plant-a/temperature/sensor-01/celsius
+plant-a/humidity/sensor-01/percent
+plant-a/pressure/sensor-02/bar
+```
+
+## Python bridge: subscribe → validate → persist
+
+```python
+import paho.mqtt.client as mqtt
+from influxdb_client import InfluxDBClient, Point
+from influxdb_client.client.write_api import SYNCHRONOUS
+
+write_api = InfluxDBClient(url="http://localhost:8086", token=TOKEN, org=ORG)\
+    .write_api(write_options=SYNCHRONOUS)
+
+def on_message(client, userdata, msg):
+    site, sensor_type, device_id, metric = msg.topic.split("/")
+    value = float(msg.payload.decode())
+    point = (
+        Point(sensor_type)
+        .tag("site", site)
+        .tag("device", device_id)
+        .field(metric, value)
+    )
+    write_api.write(bucket=BUCKET, record=point)
+```
+
+## What I learned the hard way
+
+- Always set MQTT QoS level 1 for sensor data — fire-and-forget loses readings
+- Add a dead-letter queue for malformed payloads — don't silently discard
+- InfluxDB retention policies are your friend — auto-expire raw data after 30 days
+- Grafana alerts need deduplication; otherwise on-call gets spammed during reconnects

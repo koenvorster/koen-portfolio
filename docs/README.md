@@ -10,7 +10,8 @@ Use this folder when you want a fast overview without reading the full operation
 
 ### If you are human and want the project in plain language
 1. `docs/human/START-HERE.md`
-2. `docs/human/PROJECT-STORY.md`
+2. `docs/human/PROJECT-UPDATE.md`
+3. `docs/human/PROJECT-STORY.md`
 
 ### If you are an AI or analyst joining the project
 1. `docs/ai/AI-START-HERE.md`
@@ -43,6 +44,7 @@ Use this folder when you want a fast overview without reading the full operation
 ## Quick Reference
 
 - Human summary: `docs/human/START-HERE.md`
+- Current project update: `docs/human/PROJECT-UPDATE.md`
 - What happened so far: `docs/human/PROJECT-STORY.md`
 - AI onboarding: `docs/ai/AI-START-HERE.md`
 - AI knowledge base: `docs/ai/PROJECT-KNOWLEDGE.md`

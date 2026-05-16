@@ -1,0 +1,14 @@
+{
+  "jira": {
+    "host": "your-domain.atlassian.net",
+    "email": "your-email@example.com",
+    "apiToken": "YOUR_API_TOKEN_HERE",
+    "projectKey": "PROJ"
+  },
+  "confluence": {
+    "host": "your-domain.atlassian.net",
+    "email": "your-email@example.com",
+    "apiToken": "YOUR_API_TOKEN_HERE",
+    "spaceKey": "SPACE"
+  }
+}

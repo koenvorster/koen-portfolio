@@ -2,26 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rateLimit';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { getRedis } from '@/lib/redis';
+import { ContactMessage } from '@/types/contact';
 
 const contactSchema = z.object({
   name:    z.string().min(2).max(100),
   email:   z.string().email().max(200),
   subject: z.string().min(5).max(200),
   message: z.string().min(10).max(2000),
+  website: z.string().optional(),
 });
 
 const sanitize = (s: string) => s.replace(/<[^>]*>/g, '').trim();
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please wait before trying again.' },
-      { status: 429 }
-    );
-  }
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const ip = forwardedFor?.split(',')[0]?.trim() || 'unknown';
 
   let body: unknown;
   try {
@@ -38,7 +34,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { name, email, subject, message } = parsed.data;
+  const { name, email, subject, message, website } = parsed.data;
+
+  if (website?.trim()) {
+    return NextResponse.json({ message: 'Message received.' }, { status: 200 });
+  }
+
+  if (!(await checkRateLimit(ip))) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please wait before trying again.' },
+      { status: 429 }
+    );
+  }
 
   // Dev fallback: log when API key is not set
   if (!process.env.RESEND_API_KEY) {
@@ -47,6 +54,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
+
     await resend.emails.send({
       from:    process.env.CONTACT_FROM_EMAIL    ?? 'noreply@koenvorsters.dev',
       to:      process.env.CONTACT_RECIPIENT_EMAIL ?? 'koen@vorsters.dev',
@@ -67,6 +76,20 @@ export async function POST(request: NextRequest) {
       `,
     });
 
+    const redis = getRedis();
+    if (redis) {
+      const msg: ContactMessage = {
+        id: crypto.randomUUID(),
+        name,
+        email,
+        subject: subject ?? '',
+        message,
+        receivedAt: new Date().toISOString(),
+        read: false,
+      };
+      await redis.lpush('contact:messages', JSON.stringify(msg));
+    }
+
     return NextResponse.json({ message: 'Message sent successfully.' }, { status: 200 });
   } catch (error) {
     console.error('[Contact API] Resend error:', error);
@@ -76,4 +99,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

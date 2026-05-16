@@ -6,13 +6,7 @@ import { ProjectCard } from '../ProjectCard';
 import type { Project } from '@/content/projects';
 
 // Mock framer-motion
-jest.mock('framer-motion', () => ({
-  motion: new Proxy({}, {
-    get: (_target, prop) =>
-      ({ children, ...rest }: { children?: React.ReactNode; [key: string]: unknown }) =>
-        React.createElement(prop as string, rest, children),
-  }),
-}));
+jest.mock('framer-motion', () => require('@/tests/mocks/framer-motion'));
 
 // Mock Next.js Image
 jest.mock('next/image', () => ({
@@ -87,6 +81,22 @@ describe('ProjectCard', () => {
   it('does not render image when image prop is absent', () => {
     renderWithProviders(<ProjectCard project={baseProject} index={0} />);
     expect(screen.queryByAltText('Test Project')).not.toBeInTheDocument();
+  });
+
+  it('shows YouTube demo link when videoId is provided', () => {
+    const project = { ...baseProject, videoId: 'C3b6WFI4des' };
+    renderWithProviders(<ProjectCard project={project} index={0} />);
+    const demoLink = screen.getByRole('link', { name: /watch demo video for test project/i });
+    expect(demoLink).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=C3b6WFI4des',
+    );
+    expect(demoLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('hides YouTube demo link when videoId is absent', () => {
+    renderWithProviders(<ProjectCard project={baseProject} index={0} />);
+    expect(screen.queryByRole('link', { name: /watch demo video/i })).not.toBeInTheDocument();
   });
 
   it('passes axe accessibility audit', async () => {

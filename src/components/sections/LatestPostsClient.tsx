@@ -3,11 +3,18 @@
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { blogPosts } from '@/content/blog';
+import { MdxPost } from '@/content/blog';
 import BlogCard from '@/components/ui/BlogCard';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { getLocalizedPath } from '@/lib/locale-routing';
 
-export const LatestPostsClient = () => {
-  const recent = blogPosts.slice(0, 2);
+interface LatestPostsClientProps {
+  posts: MdxPost[];
+}
+
+export const LatestPostsClient = ({ posts }: LatestPostsClientProps) => {
+  const recent = posts.slice(0, 2);
+  const { copy, locale } = useLocale();
 
   return (
     <>
@@ -19,7 +26,7 @@ export const LatestPostsClient = () => {
             viewport={{ once: true }}
             className="text-3xl md:text-4xl font-bold text-text-main mb-4"
           >
-            Laatste Artikels
+            {copy.latestPosts.title}
           </motion.h2>
           <motion.div
             initial={{ opacity: 0, width: 0 }}
@@ -34,10 +41,10 @@ export const LatestPostsClient = () => {
           viewport={{ once: true }}
         >
           <Link
-            href="/blog"
+            href={getLocalizedPath('/blog', locale)}
             className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-text-muted hover:text-accent border border-text-muted/10 hover:border-accent/30 transition-all"
           >
-            Alle artikels <ArrowRight className="w-4 h-4" />
+            {copy.latestPosts.allArticles} <ArrowRight className="w-4 h-4" />
           </Link>
         </motion.div>
       </div>
@@ -55,10 +62,10 @@ export const LatestPostsClient = () => {
         className="mt-10 text-center sm:hidden"
       >
         <Link
-          href="/blog"
+          href={getLocalizedPath('/blog', locale)}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-text-muted/20 text-text-muted hover:text-accent hover:border-accent/30 font-medium transition-all"
         >
-          Alle artikels bekijken <ArrowRight className="w-4 h-4" />
+          {copy.latestPosts.allArticlesMobile} <ArrowRight className="w-4 h-4" />
         </Link>
       </motion.div>
     </>

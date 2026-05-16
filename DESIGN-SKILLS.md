@@ -1,122 +1,196 @@
-# 🎨 Portfolio Skills - Design & UX Specialist
+# Design Skills — Koen Vorsters Portfolio
 
-**Agent Role**: Design system implementation, Tailwind theming, animations, visual consistency, UX patterns
+**Stack**: Tailwind CSS · Framer Motion · WCAG 2.1 AA · `darkMode: 'class'`
 
 ---
 
-## 🎯 Core Competencies
+## Design System — Token Referentie
 
-### Design System Architecture
-**Pattern**: Building cohesive, scalable design systems
+> Het project gebruikt `darkMode: 'class'`. Alle tokens hebben `-light`/`-dark` varianten. Gebruik **altijd** het paar.
 
-**Key Skills**:
-- Color theory & palette creation
-- Typography hierarchy
-- Spacing systems (8px grid)
-- Component variants
-- Design tokens
-- Accessibility-first design
+### Kleur Tokens
 
-**Design Tokens Structure**:
 ```typescript
-// tailwind.config.js
-export default {
-  theme: {
-    colors: {
-      // Semantic colors
-      'primary': '#000000',
-      'secondary': '#FFFFFF',
-      'accent': '#3B82F6',
-      'text': {
-        'primary': '#1F2937',
-        'secondary': '#6B7280',
-        'muted': '#9CA3AF',
-      },
-      'bg': {
-        'primary': '#FFFFFF',
-        'secondary': '#F9FAFB',
-        'tertiary': '#F3F4F6',
-      },
-    },
-    spacing: {
-      'xs': '0.5rem',    // 8px
-      'sm': '1rem',      // 16px
-      'md': '1.5rem',    // 24px
-      'lg': '2rem',      // 32px
-      'xl': '3rem',      // 48px
-    },
-    typography: {
-      'display': { fontSize: '2.5rem', fontWeight: '700' },
-      'heading-1': { fontSize: '2rem', fontWeight: '700' },
-      'heading-2': { fontSize: '1.5rem', fontWeight: '600' },
-      'body': { fontSize: '1rem', fontWeight: '400' },
-      'small': { fontSize: '0.875rem', fontWeight: '400' },
-    },
-  },
-};
+// Achtergronden
+'bg-bg-primary-light   dark:bg-bg-primary-dark'    // #FFFFFF / #0A0A0A
+'bg-bg-secondary-light dark:bg-bg-secondary-dark'  // #F9FAFB / #111827
+'bg-bg-tertiary-light  dark:bg-bg-tertiary-dark'   // #F3F4F6 / #1F2937
+'bg-secondary-light    dark:bg-secondary-dark'     // #FFFFFF / #0A0A0A (card)
+
+// Tekst
+'text-text-primary-light   dark:text-text-primary-dark'    // #1F2937 / #F3F4F6
+'text-text-secondary-light dark:text-text-secondary-dark'  // #6B7280 / #D1D5DB
+'text-text-muted-light     dark:text-text-muted-dark'      // #9CA3AF / #9CA3AF
+
+// Accent
+'text-accent-light dark:text-accent-dark'  // #3B82F6 / #60A5FA
+'bg-accent-light   dark:bg-accent-dark'    // #3B82F6 / #60A5FA
+
+// Borders
+'border-border-light dark:border-border-dark'  // #E5E7EB / #374151
+
+// Status (geen dark variant)
+'text-status-success'  // #16A34A
+'text-status-error'    // #DC2626
+'text-status-warning'  // #D97706
+'text-status-info'     // #0EA5E9
+```
+
+### Spacing (8px grid)
+
+```
+xs=8px  sm=16px  md=24px  lg=32px  xl=48px  2xl=64px  3xl=96px
+```
+
+### Typography Token Namen (exact uit config)
+
+```
+display-lg  display  display-sm
+heading-1   heading-2  heading-3  heading-4
+body-lg     body       body-sm
+small       caption
+```
+
+```typescript
+// ✅ Correcte klasse namen
+<h1 className="text-display font-bold">
+<h2 className="text-heading-2 font-semibold">
+<p  className="text-body">
+<span className="text-body-sm">
+
+// ❌ Verouderde/fout namen
+<h1 className="text-h1">    // bestaat niet in config
+<p  className="text-sm">    // is Tailwind default, niet semantic
 ```
 
 ---
 
-### Responsive Design Patterns
-**Pattern**: Mobile-first, accessible responsive layouts
+## Responsive Patterns
 
-**Key Skills**:
-- Mobile-first design approach
-- Responsive breakpoints
-- Fluid typography & spacing
-- Flexible grid systems
-- Touch-friendly interfaces
-
-**Breakpoint Strategy**:
-```
-Mobile:  < 640px  (1 column)
-Tablet:  640-1024px (2 columns)
-Desktop: > 1024px  (3+ columns)
-```
-
-**Example - Responsive Hero**:
-```jsx
-<section className="grid grid-cols-1 md:grid-cols-2 gap-8 px-4 md:px-8 py-12 md:py-24">
-  <div className="flex flex-col justify-center">
-    <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-      Koen Vorsters
-    </h1>
-    <p className="text-lg md:text-xl text-gray-600 mt-4">
-      Full-stack developer & designer
-    </p>
-  </div>
-  <img
-    src="/hero-image.jpg"
-    alt="Hero"
-    className="w-full h-auto rounded-lg object-cover"
-  />
+```typescript
+// Mobile-first grid
+<section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-sm lg:gap-md">
+  {items.map(item => (
+    <article
+      key={item.id}
+      className="rounded-2xl p-md bg-bg-secondary-light dark:bg-bg-secondary-dark border border-border-light dark:border-border-dark"
+    >
+      <h3 className="text-heading-3 text-text-primary-light dark:text-text-primary-dark">
+        {item.title}
+      </h3>
+      <p className="mt-xs text-body-sm text-text-secondary-light dark:text-text-secondary-dark">
+        {item.description}
+      </p>
+    </article>
+  ))}
 </section>
 ```
 
+**Breakpoints**:
+```
+Mobile:  < 640px   (1 kolom, hamburger nav)
+Tablet:  640-1024px (2 kolommen)
+Desktop: > 1024px  (3+ kolommen, volledige lay-out)
+```
+
 ---
 
-### Animation & Micro-interactions
-**Pattern**: Purposeful, performant animations
+## Animatie Patronen (Framer Motion)
 
-**Key Skills**:
-- Framer Motion API mastery
-- Timing & easing functions
-- Page transitions
-- Scroll-triggered animations
-- Loading states
-- Accessibility in animations
-
-**Animation Principles**:
-- ✅ Duration: 200-400ms (quick interactions)
-- ✅ Easing: ease-in-out (natural motion)
-- ✅ Purpose: Enhance UX, guide attention
-- ✅ Performance: Use `transform` & `opacity` only
-- ✅ Accessibility: `prefers-reduced-motion` respected
-
-**Example - Staggered Card Animation**:
 ```typescript
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+
+// Stagger grid — altijd met reduced motion fallback
+export function ProjectGrid({ projects }: { projects: Project[] }) {
+  const prefersReduced = useReducedMotion();
+
+  const container = prefersReduced
+    ? { hidden: {}, visible: {} }
+    : {
+        hidden:  { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+      };
+
+  const item = prefersReduced
+    ? { hidden: {}, visible: {} }
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
+
+  return (
+    <motion.div variants={container} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+      {projects.map(p => (
+        <motion.article key={p.id} variants={item}>
+          <ProjectCard project={p} />
+        </motion.article>
+      ))}
+    </motion.div>
+  );
+}
+```
+
+**Animatie Regels**:
+- Duur: 200–400ms interacties, max 600ms page entries
+- Enkel `opacity` en `transform` (GPU-composited → geen CLS)
+- Stagger: max 0.08–0.1s per item
+- **Altijd** `useReducedMotion()` fallback
+
+---
+
+## Kleur & Contrast
+
+| Element | Min. Contrast | Token |
+|---------|--------------|-------|
+| Body tekst | 4.5:1 | `text-primary-light/dark` |
+| Grote tekst (≥18pt bold) | 3:1 | OK met semantic tokens |
+| UI componenten (border, icon) | 3:1 | Verplicht |
+| Decoratief | geen eis | `text-muted-light/dark` |
+
+```typescript
+// ✅ Semantic, contrast-safe
+<p className="text-text-primary-light dark:text-text-primary-dark">
+<span className="text-text-secondary-light dark:text-text-secondary-dark">
+
+// ❌ Hardcoded — nooit
+<p className="text-gray-600">
+<p className="text-[#6B7280]">
+```
+
+---
+
+## Component Variant Systeem
+
+```typescript
+interface CardProps {
+  variant?: 'default' | 'highlight' | 'minimal';
+}
+
+const variantStyles: Record<NonNullable<CardProps['variant']>, string> = {
+  default:   'bg-bg-secondary-light dark:bg-bg-secondary-dark border border-border-light dark:border-border-dark',
+  highlight: 'bg-accent-light/10 dark:bg-accent-dark/10 border-2 border-accent-light dark:border-accent-dark',
+  minimal:   'border-0 bg-transparent',
+};
+
+export function Card({ variant = 'default', children }: CardProps & { children: React.ReactNode }) {
+  return (
+    <article className={`rounded-2xl p-md shadow-sm ${variantStyles[variant]}`}>
+      {children}
+    </article>
+  );
+}
+```
+
+---
+
+## Gate B Checklist (Design Agent)
+
+- [ ] Token consistentie — alle kleuren via semantic tokens, geen hardcoded hex
+- [ ] Dark mode — alle elementen hebben `-light dark:[token]-dark` paar
+- [ ] Typografie hiërarchie — `display` → `heading-1` → `heading-2` → `body`
+- [ ] Spacing ritme — 8px grid (`xs/sm/md/lg/xl/2xl/3xl`)
+- [ ] Contrast ≥ 4.5:1 op normale tekst
+- [ ] Animaties: duur correct, geen layout shift (CLS = 0)
+- [ ] Responsive: 375px / 768px / 1440px visueel acceptabel
+- [ ] Hover/focus states zichtbaar en WCAG-conform
+- [ ] Kleur nooit enige indicator (ook icoon of label)
 
 const containerVariants = {
   hidden: { opacity: 0 },

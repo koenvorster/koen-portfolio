@@ -2,17 +2,20 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { blogPosts, BlogPost } from '@/content/blog';
+import { MdxPost } from '@/content/blog';
 import BlogCard from '@/components/ui/BlogCard';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { getLocalizedPath } from '@/lib/locale-routing';
 
 interface BlogClientProps {
-  initialPosts: BlogPost[];
+  initialPosts: MdxPost[];
   allTags: string[];
 }
 
 function BlogClientInner({ initialPosts, allTags }: BlogClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { copy, locale } = useLocale();
   const activeTag = searchParams.get('tag');
 
   const filteredPosts = activeTag
@@ -21,9 +24,9 @@ function BlogClientInner({ initialPosts, allTags }: BlogClientProps) {
 
   const handleTagClick = (tag: string) => {
     if (tag === activeTag) {
-      router.replace('/blog');
+      router.replace(getLocalizedPath('/blog', locale));
     } else {
-      router.replace(`/blog?tag=${encodeURIComponent(tag)}`);
+      router.replace(`${getLocalizedPath('/blog', locale)}?tag=${encodeURIComponent(tag)}`);
     }
   };
 
@@ -32,14 +35,14 @@ function BlogClientInner({ initialPosts, allTags }: BlogClientProps) {
       {/* Tag cloud */}
       <div className="mb-10 flex flex-wrap gap-2">
         <button
-          onClick={() => router.replace('/blog')}
+          onClick={() => router.replace(getLocalizedPath('/blog', locale))}
           className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
             !activeTag
               ? 'bg-accent text-secondary'
               : 'bg-secondary border border-text-muted/20 text-text-muted hover:border-accent/30 hover:text-accent'
           }`}
         >
-          All
+          {copy.blog.allLabel}
         </button>
         {allTags.map((tag) => (
           <button
@@ -59,10 +62,10 @@ function BlogClientInner({ initialPosts, allTags }: BlogClientProps) {
       {/* Section header */}
       <div className="mb-8 flex items-center gap-3">
         <h2 className="text-xl font-bold text-text-main">
-          {activeTag ? `${activeTag}` : 'Alle artikels'}
+          {activeTag ? `${activeTag}` : copy.blog.allArticles}
         </h2>
         <div className="flex-1 h-px bg-text-muted/10" />
-        <span className="text-sm text-text-muted">{filteredPosts.length} artikels</span>
+        <span className="text-sm text-text-muted">{filteredPosts.length} {copy.blog.articleCount}</span>
       </div>
 
       {/* Posts grid */}
@@ -73,16 +76,13 @@ function BlogClientInner({ initialPosts, allTags }: BlogClientProps) {
           ))}
         </div>
       ) : (
-        <p className="text-center text-text-muted">Geen artikels gevonden voor deze tag.</p>
+        <p className="text-center text-text-muted">{copy.blog.noArticles}</p>
       )}
     </>
   );
 }
 
 export default function BlogClient({ initialPosts, allTags }: BlogClientProps) {
-  // Use all blog posts for filtering (initialPosts contains all posts)
-  const posts = initialPosts.length > 0 ? initialPosts : blogPosts;
-
   return (
     <Suspense fallback={
       <div className="mb-10 flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export default function BlogClient({ initialPosts, allTags }: BlogClientProps) {
         ))}
       </div>
     }>
-      <BlogClientInner initialPosts={posts} allTags={allTags} />
+      <BlogClientInner initialPosts={initialPosts} allTags={allTags} />
     </Suspense>
   );
 }

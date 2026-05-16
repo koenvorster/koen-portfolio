@@ -1,121 +1,93 @@
 import type { Metadata } from 'next';
+import type { ComponentPropsWithoutRef } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Calendar, Clock, Tag } from 'lucide-react';
-import { blogPosts, getBlogPost, BlogSection } from '@/content/blog';
+import { compileMDX } from 'next-mdx-remote/rsc';
+import { getAllMdxPosts, getMdxPost } from '@/content/blog';
 import { ReadingProgress } from '@/components/blog/ReadingProgress';
-import { highlightCode } from '@/lib/shiki';
+import { RelatedPosts } from '@/components/blog/RelatedPosts';
+import { getLocalizedPath } from '@/lib/locale-routing';
+import { getServerLocale } from '@/lib/locale';
+import { getSiteCopy } from '@/content/siteCopy';
+import { getAbsoluteUrl, getAlternatesMetadata } from '@/lib/metadata';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  return blogPosts.map((post) => ({ slug: post.slug }));
+  return getAllMdxPosts().map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = getBlogPost(slug);
+  const post = getMdxPost(slug);
+  const locale = await getServerLocale();
   if (!post) return {};
 
   return {
     title: `${post.title} | Koen Vorsters`,
     description: post.excerpt,
+    alternates: getAlternatesMetadata(`/blog/${post.slug}`, locale),
     openGraph: {
       title: post.title,
       description: post.excerpt,
       type: 'article',
+      locale: locale === 'nl' ? 'nl_BE' : 'en_US',
+      url: getAbsoluteUrl(getLocalizedPath(`/blog/${post.slug}`, locale)),
       publishedTime: post.date,
       tags: post.tags,
+      images: [
+        {
+          url: `/og?type=post&slug=${post.slug}&locale=${locale}`,
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: post.title,
+      description: post.excerpt,
+      images: [`/og?type=post&slug=${post.slug}&locale=${locale}`],
     },
   };
 }
 
-async function renderSection(section: BlogSection, index: number) {
-  switch (section.type) {
-    case 'heading':
-      return (
-        <h2
-          key={index}
-          className="mb-4 mt-10 text-2xl font-bold text-text-main"
-        >
-          {section.content}
-        </h2>
-      );
-
-    case 'paragraph':
-      return (
-        <p
-          key={index}
-          className="mb-6 leading-8 text-text-muted"
-        >
-          {section.content}
-        </p>
-      );
-
-    case 'code': {
-      const highlightedHtml = await highlightCode(
-        section.content,
-        section.language ?? 'text'
-      );
-      return (
-        <div key={index} className="my-6 rounded-xl overflow-hidden text-sm">
-          {section.language && (
-            <div className="px-4 py-2 bg-surface border-b border-border text-text-muted text-xs font-mono">
-              {section.language}
-            </div>
-          )}
-          <div dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
-        </div>
-      );
-    }
-
-    case 'list':
-      return (
-        <ul
-          key={index}
-          className="mb-6 space-y-2 pl-4"
-        >
-          {(section.items ?? []).map((item, i) => (
-            <li key={i} className="flex gap-2 text-text-muted">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      );
-
-    case 'quote':
-      return (
-        <blockquote
-          key={index}
-          className="mb-6 border-l-4 border-accent pl-6 italic text-text-muted"
-        >
-          {section.content}
-        </blockquote>
-      );
-
-    default:
-      return null;
-  }
-}
+const mdxComponents = {
+  h1: (props: ComponentPropsWithoutRef<'h1'>) => <h1 className="mb-6 text-3xl font-extrabold leading-tight text-text-main sm:text-4xl" {...props} />,
+  h2: (props: ComponentPropsWithoutRef<'h2'>) => <h2 className="mb-4 mt-10 text-2xl font-bold text-text-main" {...props} />,
+  h3: (props: ComponentPropsWithoutRef<'h3'>) => <h3 className="mb-3 mt-8 text-xl font-semibold text-text-main" {...props} />,
+  p: (props: ComponentPropsWithoutRef<'p'>) => <p className="mb-6 leading-8 text-text-muted" {...props} />,
+  a: (props: ComponentPropsWithoutRef<'a'>) => <a className="font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent" {...props} />,
+  ul: (props: ComponentPropsWithoutRef<'ul'>) => <ul className="mb-6 list-disc space-y-2 pl-6 text-text-muted marker:text-accent" {...props} />,
+  ol: (props: ComponentPropsWithoutRef<'ol'>) => <ol className="mb-6 list-decimal space-y-2 pl-6 text-text-muted marker:text-accent" {...props} />,
+  li: (props: ComponentPropsWithoutRef<'li'>) => <li className="pl-1" {...props} />,
+  blockquote: (props: ComponentPropsWithoutRef<'blockquote'>) => <blockquote className="mb-6 border-l-4 border-accent pl-6 italic text-text-muted" {...props} />,
+  pre: (props: ComponentPropsWithoutRef<'pre'>) => <pre className="mb-6 overflow-x-auto rounded-2xl border border-border bg-surface px-5 py-4 text-sm text-text-main" {...props} />,
+  code: (props: ComponentPropsWithoutRef<'code'>) => <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-sm text-text-main" {...props} />,
+};
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
-  const post = getBlogPost(slug);
+  const post = getMdxPost(slug);
+  const locale = await getServerLocale();
+  const copy = getSiteCopy(locale);
 
   if (!post) notFound();
 
-  const formattedDate = new Date(post.date).toLocaleDateString('nl-BE', {
+  const { content } = await compileMDX({
+    source: post.content,
+    components: mdxComponents,
+  });
+
+  const formattedDate = new Date(post.date).toLocaleDateString(locale === 'nl' ? 'nl-BE' : 'en-GB', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   });
-
-  const renderedSections = await Promise.all(
-    post.sections.map((section, index) => renderSection(section, index))
-  );
 
   return (
     <main className="min-h-screen bg-secondary pb-24 pt-20">
@@ -124,11 +96,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {/* Back link */}
         <Link
-          href="/blog"
+          href={getLocalizedPath('/blog', locale)}
           className="mb-10 inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-accent transition-colors"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Alle artikels
+          {copy.blog.backToBlog}
         </Link>
 
         {/* Header */}
@@ -161,29 +133,34 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="h-4 w-4" aria-hidden="true" />
-              {post.readingTime} minuten lezen
+              {post.readingTime} {copy.blog.minutesRead}
             </span>
           </div>
         </header>
 
         {/* Content */}
         <div className="prose-lg">
-          {renderedSections}
+          {content}
         </div>
 
         {/* Footer CTA */}
         <footer className="mt-16 rounded-2xl border border-accent/20 bg-accent/10 p-8 text-center">
           <p className="mb-4 text-text-muted">
-            Vragen of wil je meer weten over dit onderwerp?
+            {copy.blog.footerPrompt}
           </p>
           <Link
-            href="/#contact"
+            href={`${getLocalizedPath('/', locale)}#contact`}
             className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-secondary transition-colors hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            Neem contact op
+            {copy.blog.footerCta}
           </Link>
         </footer>
       </article>
+
+      {/* Related posts */}
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <RelatedPosts currentSlug={post.slug} currentTags={post.tags} />
+      </div>
 
       {/* JSON-LD BlogPosting */}
       <script
@@ -195,8 +172,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             headline: post.title,
             description: post.excerpt,
             datePublished: post.date,
+            inLanguage: locale === 'nl' ? 'nl-BE' : 'en-US',
             keywords: post.tags.join(', '),
-            url: `https://koenvorsters.dev/blog/${post.slug}`,
+            url: getAbsoluteUrl(getLocalizedPath(`/blog/${post.slug}`, locale)),
             author: {
               '@type': 'Person',
               name: 'Koen Vorsters',
@@ -207,6 +185,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               name: 'Koen Vorsters',
               url: 'https://koenvorsters.dev',
             },
+            mainEntityOfPage: getAbsoluteUrl(getLocalizedPath(`/blog/${post.slug}`, locale)),
           }),
         }}
       />

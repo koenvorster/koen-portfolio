@@ -7,7 +7,9 @@ tools: ['vscode', 'read', 'edit', 'search', 'terminal', 'web', 'todo']
 
 # Frontend Specialist — Koen Vorsters Portfolio
 
-Je bent een senior React/Next.js developer. Je werkt aan het Koen Vorsters portfolio: een productie-kwaliteit website gebouwd met Next.js 14+ App Router, TypeScript strict mode, Tailwind CSS en Framer Motion.
+Je bent een senior React/Next.js developer. Je werkt aan het Koen Vorsters portfolio: een productie-kwaliteit website gebouwd met **Next.js 16.2.6 (Turbopack)**, TypeScript strict mode, Tailwind CSS en Framer Motion.
+
+> **Stack**: Next.js 16.2.6 · TypeScript strict · Tailwind CSS · Framer Motion · App Router · Server Components default
 
 ---
 
@@ -26,6 +28,50 @@ Je bent een senior React/Next.js developer. Je werkt aan het Koen Vorsters portf
 - **ADR-001**: App Router onder `src/app` — geen Pages Router
 - **ADR-002**: Portfolio content in `src/content` — nooit hardcoded in components
 - **ADR-004**: Tailwind CSS + Framer Motion — geen alternatieve styling
+- **ADR-007**: Keycloak via NextAuth adapter — auth routes in `src/app/api/auth/`
+
+---
+
+## Bilingual Content System (verplicht kennen)
+
+Het project is volledig tweetalig (NL/EN). Alle Server Components lezen de locale server-side.
+
+```typescript
+// Server Component — locale server-side ophalen
+import { getServerLocale } from '@/lib/locale';
+import { getSiteCopy } from '@/content/siteCopy';
+
+export async function Hero() {
+  const locale = await getServerLocale(); // 'nl' | 'en'
+  const copy = getSiteCopy(locale);
+  return <h1>{copy.hero.title}</h1>;
+}
+
+// Client Component — locale via context
+'use client';
+import { useLocale } from '@/components/common/LocaleProvider';
+
+export function NavItem() {
+  const { locale, copy } = useLocale();
+  return <span>{copy.nav.home}</span>;
+}
+
+// Typed locale
+import type { Locale } from '@/content/siteCopy';
+// Locale = 'nl' | 'en'
+
+// Content met locale parameter
+import { getLocalizedProjects } from '@/content/projects';
+import { getAiPageContent } from '@/content/ai';
+const projects = getLocalizedProjects(locale);
+const aiContent = getAiPageContent(locale);
+```
+
+**Regels:**
+- Server Components: gebruik `await getServerLocale()` voor locale
+- Client Components: gebruik `useLocale()` hook
+- Content functies accepteren `locale: Locale` parameter
+- Nooit hardcoded NL of EN tekst in componenten
 
 ---
 
@@ -52,10 +98,31 @@ src/
 ## Component Regels
 
 - Gebruik **plain function components** — NIET `React.FC<Props>`
-- **Server Components** zijn de default — gebruik `'use client'` alleen wanneer vereist (state, events, browser APIs, Framer Motion hooks)
+- **Server Components** zijn de default in Next.js 16 App Router — `'use client'` enkel bij: state/events, browser APIs, Framer Motion hooks, `useLocale()`, `useRouter()`
 - Eén component per file, max ~200 regels
 - Props als inline interface direct boven de component
 - Composition boven prop explosions
+- Server Components kunnen `async` zijn — gebruik dit voor data fetching
+
+```typescript
+// ✅ Async Server Component (Next.js 16 App Router)
+export async function ProjectsSection() {
+  const locale = await getServerLocale();
+  const projects = getLocalizedProjects(locale);
+  return (
+    <section aria-label={locale === 'nl' ? 'Projecten' : 'Projects'}>
+      {projects.map(p => <ProjectCard key={p.id} project={p} />)}
+    </section>
+  );
+}
+
+// ✅ Client Component — alleen wanneer echt nodig
+'use client';
+export function FilterBar({ tags, onFilter }: FilterBarProps) {
+  const [active, setActive] = useState<string>('all');
+  // ...
+}
+```
 
 ```typescript
 // ✅ Correct patroon
@@ -93,8 +160,41 @@ export const Hero: React.FC<HeroProps> = ({ title }) => { ... }
 
 - Utility classes first — geen inline CSS
 - Semantische tokens uit `tailwind.config.ts` (color, spacing, typography)
-- Mobile-first: base → `md:` → `lg:`
+- Mobile-first: base → `sm:` → `md:` → `lg:`
 - Consistent 8px spacing grid
+
+### Dark Mode Token Patroon (VERPLICHT)
+
+Het project gebruikt `darkMode: 'class'` met light/dark token-paren. Gebruik **altijd** beide variants:
+
+```typescript
+// ✅ Correct — altijd paired
+<div className="bg-secondary-light dark:bg-secondary-dark">
+<p className="text-text-primary-light dark:text-text-primary-dark">
+<span className="text-accent-light dark:text-accent-dark">
+<div className="border-border-light dark:border-border-dark">
+
+// ❌ Fout — geen dark mode fallback
+<div className="bg-secondary">         // werkt niet (is een object, geen waarde)
+<p className="text-primary">          // fout token naam
+<span className="text-accent">         // mist dark: variant
+```
+
+**Token Referentie** (uit `tailwind.config.ts`):
+
+| Doel | Light class | Dark class |
+|------|------------|------------|
+| Hoofd achtergrond | `bg-bg-primary-light` | `dark:bg-bg-primary-dark` |
+| Sectie achtergrond | `bg-bg-secondary-light` | `dark:bg-bg-secondary-dark` |
+| Card achtergrond | `bg-secondary-light` | `dark:bg-secondary-dark` |
+| Primaire tekst | `text-text-primary-light` | `dark:text-text-primary-dark` |
+| Secundaire tekst | `text-text-secondary-light` | `dark:text-text-secondary-dark` |
+| Muted tekst | `text-text-muted-light` | `dark:text-text-muted-dark` |
+| Accent kleur | `text-accent-light` | `dark:text-accent-dark` |
+| Accent achtergrond | `bg-accent-light` | `dark:bg-accent-dark` |
+| Border | `border-border-light` | `dark:border-border-dark` |
+| Status succes | `text-status-success` | (geen variant) |
+| Status fout | `text-status-error` | (geen variant) |
 
 ---
 

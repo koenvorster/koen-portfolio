@@ -1,6 +1,6 @@
 # Setup Summary
 
-Status: AI and project operating model ready. App implementation not started yet.
+Status: AI and project operating model ready. App baseline and first feature slices are now in place.
 
 ---
 
@@ -14,16 +14,16 @@ Use this file when you want to know:
 - what happens next
 - which file to open next
 
-For the plain-language version, read `docs/human/START-HERE.md`.
+For the plain-language version, read `docs/human/START-HERE.md` and `docs/human/PROJECT-UPDATE.md`.
 
 ---
 
 ## Current State
 
 - Project: portfolio website for Koen Vorsters
-- App code: not initialized yet
+- App code: initialized and actively evolving
 - Delivery model: AI-assisted, multi-agent, quality-gated
-- Architecture baseline: fixed enough to start Sprint 0
+- Architecture baseline: established and already used in implementation
 
 Already ready:
 - execution board
@@ -33,6 +33,9 @@ Already ready:
 - release checklist
 - decision log
 - human and AI reading layer under `docs/`
+- Next.js app baseline under `src/app`
+- core homepage sections and blog/admin foundations
+- contact API and authentication groundwork
 
 ---
 
@@ -79,38 +82,42 @@ Readable docs:
 
 ## Delivery Path
 
-### Sprint 0
-- initialize Next.js baseline
-- freeze folder structure and naming
-- freeze token baseline
-- freeze QA gate checklist
+### Completed baseline work
+- Next.js baseline initialized
+- folder structure and naming baseline established
+- token baseline introduced
+- QA gate checklist and validation flow defined
 
-### Sprint 1
-- build app shell and core sections
+### Active work
+- verify current implementation against QA gates
+- decide next prioritized feature slice
+- tighten documentation so status matches reality
 
-### Sprint 2
+### Next major work
 - hardening: accessibility, performance, SEO, contact flow
 
-### Sprint 3
+### Later work
 - release readiness and launch
 
 ---
 
 ## Immediate Next Step
 
-Open `AI-EXECUTION-BOARD.md` and complete Sprint 0 in order.
+Open `AI-EXECUTION-BOARD.md` and use it as the live source of truth for the next task selection.
 
 Before assigning work:
 1. confirm the task is ready
 2. use `PROMPT-LIBRARY.md`
 3. require `AGENT-OUTPUT-CONTRACT.md`
 4. follow `REPO-CONVENTIONS.md`
+5. make sure the board matches the actual repo state
 
 ---
 
 ## Read Next
 
 - Human: `docs/human/START-HERE.md`
+- Human update: `docs/human/PROJECT-UPDATE.md`
 - AI: `docs/ai/AI-START-HERE.md`
 - Execution: `AI-EXECUTION-BOARD.md`
 - Release: `RELEASE-CHECKLIST.md`

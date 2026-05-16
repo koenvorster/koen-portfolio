@@ -1,0 +1,74 @@
+{
+  "realm": "portfolio",
+  "enabled": true,
+  "displayName": "Portfolio Admin",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Full access to the portfolio admin dashboard"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "koen",
+      "email": "koen@vorsters.dev",
+      "firstName": "Koen",
+      "lastName": "Vorsters",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "secret",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "portfolio-admin",
+      "name": "Portfolio Admin",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "KCetASEsmMWVSugEfmBjoJvCl1xo5YaH",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "https://koenvorsters.dev/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "https://koenvorsters.dev"
+      ],
+      "protocolMappers": [
+        {
+          "name": "realm-roles-userinfo-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ]
+}

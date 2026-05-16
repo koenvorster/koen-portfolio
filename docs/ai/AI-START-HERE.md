@@ -6,7 +6,7 @@ Use this file as the shortest possible onboarding document for any AI joining th
 
 ## Project in One Paragraph
 
-This repository currently contains the operating system for building Koen Vorsters' portfolio website. The actual app code does not exist yet. The repo is already opinionated about architecture, execution flow, quality gates, and release discipline, so new work should follow those documents instead of inventing new patterns.
+This repository contains both the portfolio application and the operating system used to build it with an AI agent fleet. The app baseline already exists, and the repo is opinionated about architecture, execution flow, quality gates, and release discipline, so new work should follow those documents instead of inventing new patterns.
 
 ---
 
@@ -44,16 +44,16 @@ Optional deeper references:
 - Project setup exists
 - Governance exists
 - Control layer exists
-- App implementation has not started
+- App implementation exists and is actively evolving
 
 Immediate priority:
-complete Sprint 0 foundation before building broad feature scope.
+validate the current implementation, keep status docs synchronized, and choose the next focused slice.
 
 ---
 
 ## Typical Mistakes to Avoid
 
-- building features before conventions are frozen
+- adding new features while board, docs, and implementation are out of sync
 - hardcoding content into components
 - skipping structured output in handoffs
 - treating root docs as optional suggestions

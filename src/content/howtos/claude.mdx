@@ -1,0 +1,162 @@
+---
+title: "Werken met Claude van Anthropic"
+titleEn: "Working with Claude by Anthropic"
+slug: "claude"
+excerpt: "Claude is de AI-assistent van Anthropic. Met de juiste prompt-technieken en de API bouw je krachtige AI-features."
+excerptEn: "Claude is Anthropic's AI assistant. With the right prompting techniques and API you build powerful AI features."
+category: "llm"
+difficulty: "beginner"
+readingTime: 7
+tags: ["Claude", "Anthropic", "Prompting", "API"]
+icon: "brain"
+color: "#D97706"
+date: "2024-12-01"
+---
+
+# Werken met Claude van Anthropic
+
+Claude is het taalmodel van Anthropic, het AI-veiligheidsbedrijf dat de "Constitutional AI" methode ontwikkelde. Claude staat bekend om zijn genuanceerde antwoorden, indrukwekkende lange-context capaciteiten en zijn vermogen om complexe instructies nauwkeurig op te volgen. Voor ontwikkelaars biedt Anthropic een krachtige API die je direct kunt integreren in je applicaties.
+
+## Claude vs. GPT: Wat zijn de verschillen?
+
+Beide modellen zijn excellent, maar hebben duidelijke karakterverschillen:
+
+- **Context window**: Claude 3.5 biedt 200.000 tokens — ideaal voor het analyseren van grote codebases of lange documenten
+- **Instructieopvolging**: Claude volgt complexe, gelaagde instructies opvallend goed
+- **Veiligheid**: Anthropic investeert zwaar in alignment; Claude weigert schadelijke verzoeken doordacht
+- **Prijs**: Claude 3.5 Haiku is uitstekend geprijsd voor hoge-volume toepassingen
+- **Extended Thinking**: Claude kan zijn redenering transparant maken — uniek in de markt
+
+## API Setup met TypeScript
+
+Installeer de officiële SDK:
+
+```bash
+npm install @anthropic-ai/sdk
+```
+
+Stel je API-key in als omgevingsvariabele:
+
+```bash
+export ANTHROPIC_API_KEY="jouw-api-key"
+```
+
+Een eenvoudig TypeScript-voorbeeld:
+
+```typescript
+import Anthropic from '@anthropic-ai/sdk';
+
+const client = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
+
+async function askClaude(question: string): Promise<string> {
+  const message = await client.messages.create({
+    model: 'claude-3-5-sonnet-20241022',
+    max_tokens: 1024,
+    messages: [
+      {
+        role: 'user',
+        content: question,
+      },
+    ],
+  });
+
+  const content = message.content[0];
+  if (content.type === 'text') {
+    return content.text;
+  }
+  throw new Error('Unexpected response type');
+}
+
+// Gebruik
+const antwoord = await askClaude('Wat zijn de SOLID-principes?');
+console.log(antwoord);
+```
+
+## System Prompts en Context Windows
+
+Een goed geconfigureerd system prompt is de basis voor een betrouwbare AI-assistent. Het definieert de rol, toon, en beperkingen van het model:
+
+```typescript
+const message = await client.messages.create({
+  model: 'claude-3-5-sonnet-20241022',
+  max_tokens: 2048,
+  system: `Je bent een senior TypeScript-ontwikkelaar die code reviewt.
+Je geeft altijd constructieve feedback, wijst op potentiële bugs,
+en suggereert verbeteringen op het gebied van leesbaarheid en performance.
+Gebruik concrete codevoorbeelden in je antwoorden.
+Antwoord in het Nederlands.`,
+  messages: [
+    {
+      role: 'user',
+      content: `Review deze functie:\n\n${codeToReview}`,
+    },
+  ],
+});
+```
+
+Het 200k token context window is enorm krachtig. Je kunt een complete codebase, een heel boek, of een groot PDF-document meesturen als context — iets wat met GPT-4 niet mogelijk is zonder chunking.
+
+## Extended Thinking
+
+Claude's "Extended Thinking" feature laat het model zijn redeneerproces expliciet maken voordat het antwoord geeft. Dit is bijzonder nuttig voor complexe problemen:
+
+```typescript
+const response = await client.messages.create({
+  model: 'claude-3-7-sonnet-20250219',
+  max_tokens: 16000,
+  thinking: {
+    type: 'enabled',
+    budget_tokens: 10000,
+  },
+  messages: [
+    {
+      role: 'user',
+      content: 'Los dit algoritme op en leg je aanpak stap voor stap uit...',
+    },
+  ],
+});
+
+// De response bevat zowel thinking-blokken als het definitieve antwoord
+for (const block of response.content) {
+  if (block.type === 'thinking') {
+    console.log('Redenering:', block.thinking);
+  } else if (block.type === 'text') {
+    console.log('Antwoord:', block.text);
+  }
+}
+```
+
+> **Tip:** Extended Thinking verbruikt aanzienlijk meer tokens. Gebruik het voor complexe problemen waar de redenering ertoe doet, niet voor eenvoudige vragen.
+
+## Prompt Patronen
+
+**Chain-of-Thought**: Vraag het model stap voor stap te redeneren:
+```
+Analyseer dit probleem stap voor stap:
+1. Identificeer eerst de kernvraag
+2. Overweeg mogelijke aanpakken
+3. Evalueer voor- en nadelen
+4. Geef je aanbeveling met onderbouwing
+```
+
+**Few-Shot Prompting**: Geef voorbeelden van het gewenste formaat:
+```
+Classificeer het sentiment van klantreacties.
+
+Voorbeeld 1: "Geweldig product!" → Positief
+Voorbeeld 2: "Werkt niet zoals beloofd" → Negatief
+Voorbeeld 3: "Doet wat het moet doen" → Neutraal
+
+Classificeer nu: "Snelle levering maar de kwaliteit valt tegen"
+```
+
+## Kostenoptimalisatie
+
+- **Kies het juiste model**: Haiku voor simpele taken, Sonnet voor complexere taken, Opus voor de zwaarste uitdagingen
+- **Cache system prompts**: Met "prompt caching" betaal je minder voor herhaalde grote contexts
+- **Beperk max_tokens**: Stel een realistisch maximum in om verspilling te voorkomen
+- **Gebruik streaming**: Voor langere responses verbetert streaming de gebruikerservaring zonder extra kosten
+
+Claude is een uitstekende keuze voor projecten waar instructieprecisie, lange contexten, en betrouwbaar gedrag essentieel zijn.
